@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>卡密库存 · 本机版</title>
+<meta name="claude:search" content="美区 Apple Gift Card 卡密库存管理的本机版：不用登录、不用服务器，数据加密后只保存在当前设备的浏览器里，断网也能用，可导出加密备份换设备恢复。批量入库查重、一键取卡（先进先出）、出库导出、冻结作废和审计日志。浅色页面加黑金主卡，卡片式卡密清单，支持深色模式。">
+<meta name="theme-color" content="#0b0b0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="卡密库存">
+<script>if(/^https?:$/.test(location.protocol)){for(const[r,h]of[['manifest','manifest.webmanifest'],['icon','icon.svg'],['apple-touch-icon','apple-touch-icon.png']]){const l=document.createElement('link');l.rel=r;l.href=h;document.head.append(l)}}</script>
+<script>try{var t=localStorage.getItem('agc-theme');document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){document.documentElement.dataset.theme='light'}</script>
+<style>
+/* VOICE: 像一只放在丝绒托盘上的黑金卡包——浅色雾面底，黑金主卡压场，其余一律白色圆角卡片，克制而精致
+   IDEA: 首页就是一张“会说话的黑卡”：在库张数与面值像刻印一样大，下面是面值小卡与补货提醒，一键“取一张”
+   PICTURE: 工具本身——黑金主卡、分段筛选、面值标签、卡密卡片清单；报表页是金/蓝每日柱图
+   COLOUR and TYPE: 浅：雾蓝灰底 #e9ecf6、白卡、墨黑 #15161a、暗金文字 #8a6a2b；主卡与深色模式：暖黑 + 香槟金箔渐变。系统无衬线（SF Pro / Inter），大数字 200 字重，卡密等宽
+   LAYOUT: 顶部搜索胶囊 + 月亮按钮；桌面导航胶囊在顶部，手机变底部玻璃导航；首页桌面左主卡右清单，手机单列 */
+:root{color-scheme:light;
+--page:#e9ecf6;--page2:#e1e6f4;--glass:rgba(236,239,248,.72);--surface:#fff;--surface2:#f3f4f8;--well:rgba(21,22,26,.05);
+--ink:#15161a;--ink2:#3b3e48;--mute:#7a7f90;--faint:#a3a8b7;--line:rgba(21,22,26,.07);--line2:rgba(21,22,26,.13);
+--gold:#8a6a2b;--gold-line:rgba(170,132,62,.55);--acc:linear-gradient(180deg,#e6c47e,#a77f38);
+--chip-on:#15161a;--chip-on-ink:#fff;--pri:#15161a;--pri-ink:#fff;--pri-shadow:0 10px 24px -12px rgba(21,22,26,.6);
+--ok:#23763f;--ok-bg:#e3f3e8;--sold:#7d8294;--sold-bg:#eceef3;--frz:#9a5418;--frz-bg:#fdf0e2;--inv:#b03434;--inv-bg:#fbe8e8;--blue:#2f63b0;--blue-bg:#e6eefa;
+--shadow:0 1px 2px rgba(20,24,50,.04),0 14px 34px -16px rgba(30,40,90,.24);--shadow-sm:0 2px 10px -4px rgba(20,24,50,.14);
+--in:#a8802f;--out:#3f74c6;--grid:rgba(21,22,26,.07);
+--foil:linear-gradient(180deg,#fbeac0 0%,#e4c176 48%,#b98a3e 100%);--foil2:linear-gradient(135deg,#f6e6b4,#d9b56c 40%,#a47b35 65%,#f0d995);
+--sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
+--mono:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace}
+:root[data-theme=dark]{color-scheme:dark;
+--page:#0b0a08;--page2:#0b0a08;--glass:rgba(11,10,8,.74);--surface:#16140f;--surface2:#1e1b15;--well:rgba(255,255,255,.04);
+--ink:#f2ebdc;--ink2:#d8cfbb;--mute:#9d937f;--faint:#6f6756;--line:rgba(217,181,108,.12);--line2:rgba(217,181,108,.24);
+--gold:#e2c07a;--gold-line:rgba(217,181,108,.55);
+--chip-on:linear-gradient(180deg,#f3dc9f,#d2a754);--chip-on-ink:#1a1408;--pri:linear-gradient(180deg,#f3dc9f,#d2a754);--pri-ink:#1a1408;--pri-shadow:0 10px 26px -12px rgba(217,181,108,.6);
+--ok:#8fd3a3;--ok-bg:rgba(143,211,163,.12);--sold:#8e8775;--sold-bg:rgba(255,255,255,.06);--frz:#f0a874;--frz-bg:rgba(240,168,116,.12);--inv:#f08a8a;--inv-bg:rgba(240,138,138,.12);--blue:#93b6ee;--blue-bg:rgba(147,182,238,.12);
+--shadow:0 0 0 1px rgba(217,181,108,.10),0 18px 40px -22px rgba(0,0,0,.9);--shadow-sm:0 0 0 1px rgba(217,181,108,.1);
+--in:#b8903c;--out:#4a82d4;--grid:rgba(255,255,255,.06)}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--page)}
+body{margin:0;color:var(--ink);font:15px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip;min-height:100vh;
+background:radial-gradient(900px 600px at 8% -12%,rgba(246,242,255,.95),transparent 62%),radial-gradient(900px 640px at 108% 18%,rgba(219,228,252,.9),transparent 60%),linear-gradient(180deg,var(--page),var(--page2));background-attachment:fixed}
+:root[data-theme=dark] body{background:radial-gradient(1100px 520px at 80% -10%,rgba(217,181,108,.12),transparent 62%),radial-gradient(900px 480px at -10% 30%,rgba(74,130,212,.05),transparent 60%),var(--page)}
+h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{-webkit-tap-highlight-color:transparent}
+a{color:var(--gold)}
+::selection{background:rgba(217,181,108,.35)}
+:focus-visible{outline:2px solid #c9a35a;outline-offset:2px}
+svg{flex:none}
+/* 顶栏 */
+.top{position:sticky;top:0;z-index:6;background:var(--glass);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);padding:14px max(3.4vw,14px) 12px}
+.topbar{display:flex;align-items:center;gap:12px;max-width:1240px;margin:auto}
+.logo{display:grid;place-items:center;width:52px;height:52px;border-radius:18px;background:linear-gradient(160deg,#1d1c1f,#050506);box-shadow:var(--shadow-sm);flex:none}
+.search{position:relative;flex:1;display:flex;align-items:center}
+.search svg{position:absolute;left:20px;color:var(--mute);pointer-events:none}
+.search input{width:100%;height:56px;border:0;border-radius:999px;background:var(--surface);box-shadow:var(--shadow);padding:0 22px 0 56px;font-size:17px;font-weight:500;letter-spacing:.02em;outline:none;-webkit-appearance:none;appearance:none}
+.search input::placeholder{color:var(--faint);font-weight:500}
+.search input:focus{box-shadow:var(--shadow),0 0 0 3px rgba(201,163,90,.28)}
+.round{width:56px;height:56px;border-radius:50%;border:0;background:var(--surface);box-shadow:var(--shadow);display:grid;place-items:center;cursor:pointer;color:var(--ink2);flex:none}
+.who{display:flex;align-items:center;gap:8px}
+claude-share,claude-people{--claude-color:var(--ink);--claude-background:transparent;--claude-font-family:var(--sans)}
+.dock{display:flex;gap:4px;width:max-content;max-width:100%;margin:12px auto 0;padding:5px;border-radius:999px;background:var(--well);overflow-x:auto;scrollbar-width:none}
+.dock a{display:flex;align-items:center;gap:8px;height:42px;padding:0 18px;border-radius:999px;text-decoration:none;color:var(--mute);font-weight:600;white-space:nowrap;transition:background .2s,color .2s}
+.dock a:hover{color:var(--ink)}
+.dock a.cur{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-sm)}
+main{max-width:1240px;margin:auto;padding:22px max(3.4vw,14px) 64px}
+/* 黑金主卡 */
+.home{display:grid;grid-template-columns:minmax(360px,470px) minmax(0,1fr);gap:28px;align-items:start}
+.hero{position:relative;overflow:hidden;color:#f5f2ea;border-radius:40px;padding:30px 30px 26px;isolation:isolate;
+background:radial-gradient(90% 55% at 100% 0%,rgba(217,181,108,.17),transparent 62%),radial-gradient(70% 45% at 0% 100%,rgba(80,96,150,.2),transparent 62%),linear-gradient(165deg,#1d1d20 0%,#0b0b0c 55%,#050506 100%);
+box-shadow:0 34px 60px -32px rgba(10,12,30,.6),0 0 0 1px rgba(255,255,255,.06) inset}
+:root[data-theme=dark] .hero{box-shadow:0 0 0 1px rgba(217,181,108,.28),0 40px 80px -40px rgba(0,0,0,.95)}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.05) 45%,transparent 60%);background-size:250% 100%;background-position:120% 0}
+.hero-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.eyebrow{display:flex;align-items:center;gap:10px;font-size:14px;letter-spacing:.32em;color:#c3bcab}
+.eyebrow i{width:8px;height:8px;border-radius:50%;background:#6f6b63}
+.eyebrow i.on{background:#e2c07a;box-shadow:0 0 10px rgba(226,192,122,.85)}
+.hpill{border:1px solid rgba(255,255,255,.22);background:transparent;color:#ddd7c9;border-radius:999px;height:36px;padding:0 16px;font-size:13.5px;letter-spacing:.04em;cursor:pointer;white-space:nowrap}
+.hpill:hover{border-color:rgba(226,192,122,.7);color:#f3dfa6}
+.hero h2{font-size:clamp(36px,9vw,46px);line-height:1.04;letter-spacing:-.04em;margin:26px 0 12px;color:#fff}
+.hsub{color:#8f8a80;letter-spacing:.24em;font-size:14px}
+.nums{display:flex;align-items:flex-end;flex-wrap:wrap;gap:12px 28px;margin:34px 0 28px}
+.nums label{display:block;font-size:12.5px;letter-spacing:.32em;color:#8f8a80;margin-bottom:8px}
+.nums .v{display:flex;align-items:baseline;gap:8px}
+.nums b{font-weight:200;font-size:min(var(--fs,84px),19vw);line-height:.86;letter-spacing:-.045em;font-variant-numeric:lining-nums;color:#fff}
+.nudge{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 18px;padding:12px 12px 12px 20px;border-radius:24px;background:var(--surface);box-shadow:var(--shadow);border:1px solid var(--gold-line);color:var(--ink2)}.nudge>span{flex:1 1 220px}.nudge.bad{border-color:color-mix(in srgb,var(--inv) 50%,transparent);color:var(--inv)}
+.nums b.g,.foil{background:var(--foil);-webkit-background-clip:text;background-clip:text;color:transparent}
+.nums .cur{font-size:32px;font-weight:300}
+.nums small{font-size:14px;color:#8f8a80;letter-spacing:.14em}
+.vr{align-self:stretch;width:1px;background:linear-gradient(180deg,transparent,rgba(255,255,255,.2),transparent)}
+.inner{border-radius:30px;padding:22px 20px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.09)}
+.inner-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;color:#aaa497;letter-spacing:.2em;font-size:14px;flex-wrap:wrap}
+.inner-h b{font-size:30px;font-weight:700;letter-spacing:-.01em;margin-left:6px}
+.t3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0 20px}
+.t3>div{border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:13px 6px;text-align:center;background:rgba(255,255,255,.02)}
+.t3 b{font-size:28px;font-weight:700;line-height:1.1;font-variant-numeric:lining-nums}
+.t3 span{font-size:12.5px;color:#a8a294;margin-left:4px}
+.t3 p{margin:4px 0 0;font-weight:600;color:#cfc9bb;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.t3 .g b,.t3 .g p{color:#8edaa6}.t3 .o b{color:#e6c37b}.t3 .o p{color:#cdb88c}
+.prog{height:9px;border-radius:99px;background:#5d5240;overflow:hidden;display:flex}
+.prog i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#4f9e6b,#8be0a6)}
+.prog-l{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:#a8a294;margin-top:10px;letter-spacing:.06em}.prog-l b{color:#ece6d8}
+.faces{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:10px;margin-top:20px}
+.fc{position:relative;border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:13px 4px 0;text-align:center;background:rgba(255,255,255,.02);overflow:hidden;cursor:pointer;color:inherit;transition:border-color .2s,background .2s}
+.fc:hover,.fc.on{border-color:rgba(226,192,122,.55);background:rgba(226,192,122,.06)}
+.fc::before{content:"";position:absolute;left:0;top:12px;height:58px;width:2px;border-radius:2px;background:linear-gradient(180deg,#e6c47e,rgba(230,196,126,.05))}
+.fc .f{display:block;font-weight:700;font-size:16px;color:#fff;letter-spacing:.02em}
+.fc .n{display:block;font-size:24px;font-weight:700;color:#e6c37b;line-height:1.25}
+.fc .t{display:block;font-size:12px;color:#8f8a80;letter-spacing:.06em}
+.fc .bar{display:block;height:4px;border-radius:99px;background:rgba(255,255,255,.1);margin:10px 9px}
+.fc .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f3d896,#c99a4a)}
+.fc .tv{display:block;border-top:1px solid rgba(255,255,255,.08);padding:8px 0 10px;font-weight:600;font-size:13.5px;color:#efe9dc;font-variant-numeric:tabular-nums}
+.fc.low::after{content:"";position:absolute;top:11px;right:11px;width:6px;height:6px;border-radius:50%;background:#f2a46f;box-shadow:0 0 8px rgba(242,164,111,.8)}
+.hwarn{display:flex;gap:10px;margin-top:18px;border:1px solid rgba(217,181,108,.45);background:linear-gradient(180deg,rgba(217,181,108,.13),rgba(217,181,108,.05));color:#ebcb8a;border-radius:18px;padding:13px 16px;font-size:14px;line-height:1.65;letter-spacing:.02em}
+.hwarn::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:#ebcb8a;margin-top:9px}
+.hnote{margin-top:12px;font-size:12.5px;color:#8f8a80;letter-spacing:.04em}
+.hfoot{display:flex;justify-content:space-between;align-items:center;gap:14px;border-top:1px solid rgba(255,255,255,.08);margin-top:24px;padding-top:22px;color:#8f8a80;font-size:14px;letter-spacing:.06em}
+.take{display:inline-flex;align-items:center;gap:12px;height:56px;padding:0 26px;border-radius:999px;border:0;background:linear-gradient(180deg,#fff,#e8e8ec);color:#111;font-weight:800;font-size:17px;letter-spacing:.06em;cursor:pointer;box-shadow:0 12px 30px -12px rgba(255,255,255,.4),inset 0 -2px 0 rgba(0,0,0,.08);white-space:nowrap;transition:transform .15s}
+.take:hover{transform:translateX(2px)}
+.take:disabled{opacity:.4;cursor:not-allowed;transform:none}
+/* 清单 */
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:6px;border-radius:999px;background:var(--well)}
+.seg button{height:52px;border:0;border-radius:999px;background:transparent;color:var(--mute);font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:9px;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 6px 16px -6px rgba(20,24,50,.28)}
+.seg .c{min-width:28px;height:28px;padding:0 8px;border-radius:99px;display:inline-grid;place-items:center;font-size:13.5px;font-weight:600;background:var(--well);color:var(--mute);font-variant-numeric:tabular-nums}
+.seg .on .c{background:var(--chip-on);color:var(--chip-on-ink)}
+.seg.sm button{height:40px;font-size:14.5px}
+.chips{display:flex;gap:10px;overflow-x:auto;padding:6px 2px 10px;margin:14px -2px 0;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 90%,transparent);mask-image:linear-gradient(90deg,#000 90%,transparent)}
+.chips::-webkit-scrollbar,.dock::-webkit-scrollbar{display:none}
+.chip{flex:none;height:46px;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-weight:700;font-size:16px;color:var(--ink2);box-shadow:var(--shadow-sm);cursor:pointer;white-space:nowrap;font-variant-numeric:lining-nums}
+.chip small{color:var(--faint);font-weight:500;margin-left:4px;font-size:13px}
+.chip.on{background:var(--chip-on);color:var(--chip-on-ink);border-color:transparent}.chip.on small{color:inherit;opacity:.7}
+.chip.soft{background:transparent;border-style:dashed;border-color:var(--gold-line);color:var(--gold);box-shadow:none}
+.chip:disabled{opacity:.4;cursor:not-allowed}
+.lh{display:flex;align-items:baseline;gap:10px;margin:14px 4px 12px}
+.lh h3{font-size:20px;letter-spacing:.08em}.lh span{color:var(--mute);font-weight:600;font-variant-numeric:tabular-nums}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.mini{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line2);background:var(--surface);font-size:15px;color:var(--ink2);cursor:pointer;text-decoration:none;white-space:nowrap}
+.mini:hover{border-color:var(--gold-line)}
+.mini.gold{border-color:var(--gold-line);color:var(--gold);font-weight:700}
+.mini.on{background:var(--chip-on);color:var(--chip-on-ink);border-color:transparent}
+.mini:disabled{opacity:.4;cursor:not-allowed}
+.mini svg{color:var(--faint)}
+.list{display:grid;gap:14px}
+.ci{position:relative;display:flex;align-items:center;gap:14px;padding:20px 18px 20px 20px;border-radius:30px;background:var(--surface);box-shadow:var(--shadow);cursor:pointer;transition:transform .2s,box-shadow .2s}
+.ci:hover{transform:translateY(-1px)}
+.ci.picked{box-shadow:var(--shadow),0 0 0 2px #c9a35a}
+.ci .acc{align-self:stretch;flex:none;width:4px;margin:6px 0;border-radius:4px;background:var(--acc)}
+.ci.sold .acc,.ci.inv .acc{background:var(--line2)}.ci.frz .acc{background:#e9a26a}
+.ci .ck{width:22px;height:22px;accent-color:#b98a3e;flex:none;margin:0}
+.ci-main{flex:1}
+.ci-code{display:flex;font:500 clamp(13.5px,3.5vw,19px)/1.35 var(--mono);letter-spacing:.13em;color:var(--ink);white-space:nowrap}
+.ci-code .m{overflow:hidden;text-overflow:clip;font-size:.74em;letter-spacing:.2em;align-self:center;opacity:.85}
+.ci-code b{flex:none;font-weight:500}
+.ci-code.shown{color:var(--gold);cursor:copy}
+.ci.sold .ci-code,.ci.inv .ci-code{color:var(--faint)}
+.ci-meta{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin-top:8px;color:var(--mute);font-size:13.5px;letter-spacing:.12em}
+.ci-meta .amt{font-size:clamp(19px,5vw,24px);font-weight:800;letter-spacing:0;color:var(--gold);font-variant-numeric:lining-nums}
+.ci-meta i{font-style:normal;color:var(--faint);font-size:10px}
+.ci-meta .who{letter-spacing:.02em}
+.ci-r{margin-top:6px;font-size:13px;color:var(--frz)}
+.st{flex:none;display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 13px;border-radius:999px;font-size:14px;font-weight:600;white-space:nowrap}
+.st::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.st.in{background:var(--ok-bg);color:var(--ok)}.st.sold{background:var(--sold-bg);color:var(--sold)}.st.frz{background:var(--frz-bg);color:var(--frz)}.st.inv{background:var(--inv-bg);color:var(--inv)}
+.eye{flex:none;width:50px;height:50px;border-radius:50%;border:1px solid var(--line2);background:var(--surface);display:grid;place-items:center;color:var(--mute);cursor:pointer;transition:color .2s,border-color .2s}
+.eye:hover{color:var(--gold);border-color:var(--gold-line)}
+.more{display:block;width:100%;height:52px;margin-top:14px;border-radius:999px;border:1px dashed var(--line2);background:transparent;color:var(--mute);font-weight:600;cursor:pointer}
+.bulk{position:sticky;bottom:18px;z-index:4;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px;padding:10px 10px 10px 20px;border-radius:999px;background:#141417;color:#efe9dc;box-shadow:0 20px 40px -18px rgba(0,0,0,.6)}
+.bulk>span{flex:1;white-space:nowrap}.bulk b{color:#e6c37b}
+.bulk .mini{background:rgba(255,255,255,.08);border-color:transparent;color:#efe9dc}
+.bulk .mini.dan{color:#f39b9b}
+.blank{padding:46px 20px;text-align:center;color:var(--mute);border-radius:30px;background:var(--surface);box-shadow:var(--shadow)}
+.blank b{display:block;color:var(--ink);font-size:17px;margin-bottom:6px}
+/* 通用面板与表单 */
+.page-h{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:6px 4px 18px}
+.page-h h2{font-size:clamp(26px,4vw,34px);letter-spacing:-.02em}
+.page-h p{margin:4px 0 0;color:var(--mute)}
+.panel{position:relative;background:var(--surface);border-radius:30px;padding:24px;margin-bottom:18px;box-shadow:var(--shadow)}
+.panel>h2{font-size:19px;margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;letter-spacing:.02em}
+.panel>h2 .sp{flex:1}
+.grid{display:grid;gap:18px}.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:14px;margin-bottom:18px}
+.kpi{background:var(--surface);border-radius:26px;padding:18px 20px;box-shadow:var(--shadow)}
+.kpi b{display:block;font-size:clamp(28px,3.2vw,36px);font-weight:300;letter-spacing:-.03em;line-height:1.15;margin:6px 0 4px;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
+.kpi.dark{background:linear-gradient(165deg,#1d1d20,#070708);color:#f5f2ea}.kpi.dark b{background:var(--foil);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:300}.kpi.dark span{color:#8f8a80}
+.kpi span,.mute{color:var(--mute);font-size:13px}
+.kpi>span:first-child{letter-spacing:.14em}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.tip{position:absolute;pointer-events:none;background:#141417;color:#efe9dc;border-radius:14px;padding:10px 13px;font-size:13px;box-shadow:0 14px 34px rgba(0,0,0,.3);display:none;white-space:nowrap;z-index:2}
+.legend{display:flex;gap:18px;font-size:13px;color:var(--mute);margin-top:8px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+.frow{display:grid;grid-template-columns:64px 1fr 52px;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.frow>b{font-weight:700;font-variant-numeric:lining-nums}
+.frow .bar{height:10px;background:var(--well);border-radius:99px;overflow:hidden}.frow .bar i{display:block;height:100%;background:var(--foil);border-radius:99px}
+.num,td.num{text-align:right;font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:600;text-align:left;color:var(--mute);font-size:12px;letter-spacing:.1em;border-bottom:1px solid var(--line2)}
+th,td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+tbody tr{transition:background .15s}tbody tr:hover td{background:var(--well)}
+tr.click{cursor:pointer}
+.code{font-family:var(--mono);letter-spacing:.06em;white-space:nowrap}
+.tag{display:inline-flex;align-items:center;height:26px;padding:0 11px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.t-in{background:var(--ok-bg);color:var(--ok)}.t-sold{background:var(--blue-bg);color:var(--blue)}.t-frz{background:var(--frz-bg);color:var(--frz)}.t-inv{background:var(--inv-bg);color:var(--inv)}.t-mute{background:var(--sold-bg);color:var(--sold)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 22px;border-radius:999px;border:1px solid var(--line2);background:var(--surface);cursor:pointer;font-weight:600;white-space:nowrap;text-decoration:none;color:var(--ink);transition:border-color .2s,box-shadow .2s,transform .15s}
+.btn:hover{border-color:var(--gold-line)}
+.btn.pri{background:var(--pri);color:var(--pri-ink);border-color:transparent;box-shadow:var(--pri-shadow)}
+.btn.pri:hover{transform:translateY(-1px)}
+.btn.dan{color:var(--inv);border-color:color-mix(in srgb,var(--inv) 40%,transparent)}.btn.sm{min-height:36px;padding:0 15px;font-size:13.5px}
+.btn:disabled{opacity:.4;cursor:not-allowed;box-shadow:none;transform:none}
+input,select,textarea{border:1px solid transparent;background:var(--surface2);border-radius:16px;padding:10px 14px;min-height:48px;font-size:16px;width:100%;transition:border-color .2s,box-shadow .2s,background .2s}
+input:focus,select:focus,textarea:focus{outline:none;background:var(--surface);border-color:var(--gold-line);box-shadow:0 0 0 3px rgba(201,163,90,.18)}
+input::placeholder,textarea::placeholder{color:var(--faint)}
+select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 19px) 52%,calc(100% - 14px) 52%;background-size:5px 5px;background-repeat:no-repeat;padding-right:34px}
+input[type=checkbox]{accent-color:#b98a3e}
+input[type=file]{padding:8px 10px;color:var(--mute);font-size:14px}
+input[type=file]::file-selector-button{border:0;border-radius:999px;background:var(--pri);color:var(--pri-ink);height:32px;padding:0 16px;margin-right:12px;font:600 13.5px var(--sans);cursor:pointer}
+textarea{font-family:var(--mono);font-size:14px;min-height:200px;resize:vertical}
+label.f{display:grid;gap:7px;font-size:13px;color:var(--mute);font-weight:500}label.f>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.row>*{flex:1 1 150px}.row>.btn{flex:none}
+.bar-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.scroll{overflow-x:auto}
+.note{background:var(--surface2);border-radius:16px;padding:12px 16px;font-size:14px;margin-bottom:14px;color:var(--ink2)}
+.note.warn{background:var(--frz-bg);color:var(--frz)}
+.lock{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:16px 16px 16px 24px;border-radius:999px;background:linear-gradient(165deg,#1d1d20,#070708);color:#ddd7c9;box-shadow:0 20px 40px -26px rgba(0,0,0,.7)}
+:root[data-theme=dark] .lock{box-shadow:0 0 0 1px rgba(217,181,108,.25)}
+.lock b{font-size:16px;color:#f3dfa6;letter-spacing:.06em;white-space:nowrap}
+.lock .mute{color:#8f8a80;flex:1 1 240px}
+.lock input{flex:1 1 200px;width:auto;background:rgba(255,255,255,.08);color:#fff;border-radius:999px}
+.lock .btn.pri{background:linear-gradient(180deg,#fff,#e8e8ec);color:#111}
+.empty{padding:34px;text-align:center;color:var(--mute)}
+.nojs{max-height:0;opacity:0;overflow:hidden;text-align:left;color:var(--ink,#15161a);line-height:1.65;font-size:14px;animation:nojs .4s 3s forwards}.nojs b:first-child{display:block;margin-top:18px}.nojs p{margin:8px 0 0}@keyframes nojs{to{max-height:900px;opacity:1}}
+.setup{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center;min-height:calc(100vh - 240px)}
+.setup .card-art{width:100%;max-width:560px;justify-self:center;filter:drop-shadow(0 40px 50px rgba(10,12,30,.35))}
+.setup h2{font-size:clamp(30px,4vw,44px);line-height:1.1;letter-spacing:-.03em;margin-bottom:14px}
+.setup h2 em{font-style:normal;background:linear-gradient(180deg,#d9b56c,#9a7330);-webkit-background-clip:text;background-clip:text;color:transparent}
+.setup p{color:var(--ink2);max-width:62ch}
+/* 弹窗 */
+#modal{position:fixed;inset:0;background:rgba(12,14,24,.42);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:none;place-items:center;padding:16px;z-index:10}
+:root[data-theme=dark] #modal{background:rgba(0,0,0,.6)}
+#modal.open{display:grid}
+.dlg{position:relative;background:var(--surface);border-radius:32px;max-width:600px;width:100%;max-height:88vh;overflow:auto;padding:26px;box-shadow:0 40px 90px -30px rgba(10,12,30,.55)}
+:root[data-theme=dark] .dlg{box-shadow:0 0 0 1px rgba(217,181,108,.22),0 40px 90px rgba(0,0,0,.7)}
+.dlg h3{font-size:22px;margin-bottom:14px;letter-spacing:-.01em}.dlg .acts{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;flex-wrap:wrap}
+.dlg th{width:72px}
+pre.codes{background:var(--surface2);border-radius:18px;padding:16px;max-height:300px;overflow:auto;font:14px/1.85 var(--mono);margin:0;color:var(--ink)}
+pre.codes.big{background:linear-gradient(165deg,#1d1d20,#070708);color:transparent;background-clip:padding-box;text-align:center;font-size:clamp(17px,4.6vw,24px);letter-spacing:.12em;padding:30px 14px;border-radius:24px;position:relative}
+pre.codes.big span{background:var(--foil);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mh{border-radius:26px;padding:22px 22px 20px;color:#f5f2ea;background:radial-gradient(80% 60% at 100% 0%,rgba(217,181,108,.18),transparent 60%),linear-gradient(165deg,#1d1d20,#070708);margin-bottom:18px}
+.mh .hero-top .st{height:28px;font-size:13px}
+.mh-face{font-size:54px;font-weight:200;letter-spacing:-.04em;line-height:1;margin:18px 0 14px}.mh-face small{font-size:13px;letter-spacing:.2em;color:#8f8a80;margin-left:8px;font-weight:400}
+.mh-code{font:500 clamp(15px,4.2vw,20px) var(--mono);letter-spacing:.14em;color:#ddd7c9}.mh-code.shown{color:#f3dfa6;cursor:copy}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:2px 18px;margin:0}
+.kv div{display:flex;justify-content:space-between;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line)}
+.kv dt{color:var(--mute);white-space:nowrap}.kv dd{margin:0;text-align:right;font-weight:500}
+.pick{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 16px}.pick .chip{height:52px;font-size:17px}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#141417;color:#f3e7c9;padding:12px 20px;border-radius:999px;font-size:14px;font-weight:500;display:none;z-index:20;max-width:min(92vw,560px);box-shadow:0 18px 40px -12px rgba(0,0,0,.5);text-align:center}
+#toast.bad{background:#3a1414;color:#ffd6d6}
+.items{display:grid;gap:10px;margin:12px 0}.item{display:grid;grid-template-columns:1.4fr 1fr 1fr auto;gap:10px;align-items:end}
+@media (prefers-reduced-motion:no-preference){.enter .ci,.enter .fc,.enter .panel,.enter .kpi{animation:rise .4s cubic-bezier(.2,.7,.2,1) both}.hero::before{animation:sheen 7s ease-in-out 1s infinite}.frow .bar i,.prog i,.fc .bar i{transition:width .6s cubic-bezier(.2,.7,.2,1)}.card-art .sheen{animation:sweep 3.6s cubic-bezier(.4,0,.2,1) .5s infinite}
+@keyframes sheen{0%,60%{background-position:120% 0}100%{background-position:-120% 0}}@keyframes sweep{0%{transform:skewX(-18deg) translateX(0)}55%,100%{transform:skewX(-18deg) translateX(1000px)}}@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}
+@media(max-width:1040px){.home{grid-template-columns:1fr;max-width:680px;margin:auto}}
+@media(max-width:860px){.setup{grid-template-columns:1fr;min-height:0}.setup .card-art{max-width:420px}}
+@media(max-width:720px){
+ .top{padding:10px 12px 10px;backdrop-filter:none;-webkit-backdrop-filter:none;background:linear-gradient(180deg,var(--page) 70%,transparent)}.logo,.who claude-people{display:none}.topbar{gap:10px}
+ .dock{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:7;width:auto;margin:0;justify-content:space-around;padding:6px;background:var(--glass);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);box-shadow:0 16px 40px -16px rgba(20,24,50,.35),0 0 0 1px var(--line)}
+ .dock a{flex-direction:column;gap:2px;height:54px;padding:0 10px;font-size:11.5px;justify-content:center;flex:1}
+ main{padding:14px 12px calc(110px + env(safe-area-inset-bottom))}
+ .hero{padding:26px 22px 22px;border-radius:36px}.inner{padding:20px 16px}.t3 b{font-size:24px}
+ .hfoot{flex-wrap:wrap}.hfoot span{flex:1 1 150px}
+ .ci{padding:18px 14px 18px 16px;gap:12px;border-radius:26px}.eye{width:42px;height:42px}.st{height:28px;padding:0 10px;font-size:12.5px;gap:6px}
+ .ci-meta{letter-spacing:.04em;gap:2px 8px}.ci-meta .amt{font-size:19px}
+ .tools{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-12px;padding-inline:12px}.tools::-webkit-scrollbar{display:none}.tools>*{flex:none}
+ .seg button{font-size:15.5px;height:48px;gap:6px}.seg .c{min-width:24px;height:24px;font-size:12.5px;padding:0 6px}
+ #modal{place-items:end center;padding:0}.dlg{border-radius:30px 30px 0 0;max-height:92vh;padding:24px 20px calc(24px + env(safe-area-inset-bottom))}
+ #toast{bottom:calc(96px + env(safe-area-inset-bottom))}.bulk{bottom:calc(92px + env(safe-area-inset-bottom))}
+ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:12px;white-space:normal}.stack td:empty{display:none}.item{grid-template-columns:1fr 1fr}.panel{padding:18px;border-radius:26px}.lock{border-radius:26px}}
+@media(max-width:380px){.ci .st{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <div class="topbar">
+    <a class="logo" href="#overview" aria-label="回到库存首页"><svg width="30" height="30" viewBox="0 0 38 38" aria-hidden="true"><defs><linearGradient id="fg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e6b4"/><stop offset=".45" stop-color="#d9b56c"/><stop offset="1" stop-color="#9c7535"/></linearGradient></defs><rect x="3" y="8" width="32" height="22" rx="4" fill="none" stroke="url(#fg)" stroke-width="1.8"/><path d="M13 8v22M3 17h32" stroke="url(#fg)" stroke-width="1.8"/><path d="M13 17c-3-5.5-8.5-5-7.2-1.2C7 18.6 13 17 13 17zm0 0c3-5.5 8.5-5 7.2-1.2C19 18.6 13 17 13 17z" fill="#0b0b0c" stroke="url(#fg)" stroke-width="1.6"/></svg></a>
+    <label class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="gq" type="search" placeholder="搜索兑换码 / 面值" aria-label="搜索兑换码、末四位、面值、批次或订单号" data-bind="q.t" data-enter="lookup" autocomplete="off" enterkeyhint="search" spellcheck="false"></label>
+    <button class="round" id="themeBtn" data-act="theme" aria-label="切换深色 / 浅色"></button>
+  </div>
+  <nav class="dock" id="tabs" aria-label="主导航">
+    <a href="#overview" data-v="overview"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M6 3.5h12M3 12h18"/></svg><span>库存</span></a>
+    <a href="#inbound" data-v="inbound"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11M7.5 9.5L12 14l4.5-4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>入库</span></a>
+    <a href="#outbound" data-v="outbound"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14V3M7.5 7.5L12 3l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>出库</span></a>
+    <a href="#report" data-v="report"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 19v-7M12 19V5M18 19v-10M3 21h18"/></svg><span>报表</span></a>
+    <a href="#system" data-v="system"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h3M13 17h7"/><circle cx="16" cy="7" r="2.6"/><circle cx="10" cy="17" r="2.6"/></svg><span>设置</span></a>
+  </nav>
+</header>
+<main id="view"><div class="panel empty">正在打开本机存储…<div class="nojs"><b>这个打开方式运行不了程序</b><p>iPhone 的「文件」预览和微信、QQ 等 App 里的预览，都只显示文字、不运行程序，所以会一直停在这一页。</p><p><b>iPhone / iPad：</b>请用网址打开（把文件发布到 GitHub Pages，见《使用说明》），再在 Safari 里“添加到主屏幕”。</p><p><b>电脑：</b>把文件存到本地，用 Chrome / Edge / Safari 打开。</p></div></div></main>
+<div id="modal"><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status"></div>
+<script>
+/* ---------- 本机存储：IndexedDB（优先）→ localStorage → 内存；接口与云端版一致，业务代码不用改 ---------- */
+window.__agcOpen = (() => {
+  const clone = (v) => (v == null ? v : JSON.parse(JSON.stringify(v)));
+  function idb() {
+    return new Promise((ok, no) => {
+      if (!window.indexedDB) return no(new Error('no idb'));
+      const t = setTimeout(() => no(new Error('idb timeout')), 4000);
+      let r; try { r = indexedDB.open('agc-offline', 1); } catch (e) { clearTimeout(t); return no(e); }
+      r.onupgradeneeded = () => r.result.createObjectStore('docs');
+      r.onerror = () => { clearTimeout(t); no(r.error); };
+      r.onsuccess = () => {
+        clearTimeout(t); const db = r.result;
+        const run = (mode, fn) => new Promise((res, rej) => {
+          const x = db.transaction('docs', mode), s = x.objectStore('docs'); let out;
+          fn(s, (v) => (out = v));
+          x.oncomplete = () => res(out); x.onerror = x.onabort = () => rej(x.error || new Error('存储写入失败'));
+        });
+        ok({
+          kind: 'IndexedDB',
+          get: (p) => run('readonly', (s, set) => { const g = s.get(p); g.onsuccess = () => set(g.result); }),
+          put: (p, v) => run('readwrite', (s) => s.put(clone(v), p)),
+          del: (p) => run('readwrite', (s) => s.delete(p)),
+          list: (pre) => run('readonly', (s, set) => {
+            const out = []; const c = s.openCursor(pre ? IDBKeyRange.bound(pre, pre + '￿') : null);
+            c.onsuccess = () => { const cur = c.result; if (cur) { out.push([cur.key, cur.value]); cur.continue(); } else set(out); };
+          }),
+          tx: (p, fn) => run('readwrite', (s, set) => { const g = s.get(p); g.onsuccess = () => { const [nv, res] = fn(g.result); if (nv !== undefined) s.put(clone(nv), p); set(res); }; }),
+          clear: () => run('readwrite', (s) => s.clear()),
+        });
+      };
+    });
+  }
+  function ls() {
+    const L = window.localStorage, K = 'agc:'; L.setItem(K + '__t', '1'); L.removeItem(K + '__t');
+    const get = (p) => { const v = L.getItem(K + p); return v == null ? undefined : JSON.parse(v); };
+    const put = (p, v) => { try { L.setItem(K + p, JSON.stringify(v)); } catch { throw new Error('浏览器存储空间已满，请先导出备份'); } };
+    const keys = () => Object.keys(L).filter((k) => k.startsWith(K)).map((k) => k.slice(K.length));
+    return { kind: 'localStorage', get: async (p) => get(p), put: async (p, v) => put(p, v), del: async (p) => L.removeItem(K + p),
+      list: async (pre) => keys().filter((k) => k.startsWith(pre)).map((k) => [k, get(k)]),
+      tx: async (p, fn) => { const [nv, res] = fn(get(p)); if (nv !== undefined) put(p, nv); return res; },
+      clear: async () => keys().forEach((k) => L.removeItem(K + k)) };
+  }
+  function mem() {
+    const M = new Map();
+    return { kind: 'memory', get: async (p) => clone(M.get(p)), put: async (p, v) => void M.set(p, clone(v)), del: async (p) => void M.delete(p),
+      list: async (pre) => [...M].filter(([k]) => k.startsWith(pre)).map(([k, v]) => [k, clone(v)]),
+      tx: async (p, fn) => { const [nv, res] = fn(clone(M.get(p))); if (nv !== undefined) M.set(p, clone(nv)); return res; }, clear: async () => M.clear() };
+  }
+  return async () => {
+    let B; try { B = await idb(); } catch { try { B = ls(); } catch { B = mem(); } }
+    const subs = new Set();
+    let bc = null; try { bc = new BroadcastChannel('agc-offline'); bc.onmessage = (e) => fire(e.data); } catch {}
+    const isChild = (col, p) => p.startsWith(col + '/') && p.split('/').length === col.split('/').length + 1;
+    function fire(path) { for (const s of subs) if (path === '*' || (s.doc ? s.path === path : isChild(s.path, path))) s.run(); }
+    const changed = (path) => { fire(path); try { bc && bc.postMessage(path); } catch {} };
+    const meta = { fromCache: false, hasPendingWrites: false };
+    const snapDoc = (id, d) => ({ id, exists: d != null, data: () => (d == null ? undefined : clone(d)), metadata: meta });
+    const listCol = async (col) => (await B.list(col + '/')).filter(([k]) => isChild(col, k)).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([k, v]) => snapDoc(k.split('/').pop(), v));
+    function sub(s, next, err) { s.seq = 0; s.run = async () => { const n = ++s.seq; try { const v = await s.read(); if (n === s.seq) next(v); } catch (e) { err && err(e); } }; subs.add(s); s.run(); return () => subs.delete(s); }
+    const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
+    function doc(path) {
+      const id = path.split('/').pop();
+      return { id, path,
+        get: async () => snapDoc(id, await B.get(path)),
+        set: async (d) => { await B.put(path, d); changed(path); },
+        update: async (d) => { const r = await B.tx(path, (cur) => (cur == null ? [undefined, 'missing'] : [{ ...cur, ...clone(d) }, 'ok'])); if (r === 'missing') throw Object.assign(new Error('文档不存在'), { code: 'not_found' }); changed(path); },
+        delete: async () => { await B.del(path); changed(path); },
+        acquire: ({ holder, ttlMs }) => B.tx('__lease/' + path, (l) => { const now = Date.now(); if (l && l.exp > now && l.holder !== holder) return [undefined, { acquired: false, expiresAt: new Date(l.exp).toISOString() }]; return [{ holder, exp: now + Math.max(1000, ttlMs || 30000) }, { acquired: true, holder }]; }),
+        onSnapshot: (next, err) => sub({ doc: true, path, read: async () => snapDoc(id, await B.get(path)) }, next, err),
+      };
+    }
+    function collection(path) {
+      return { path, doc: (id) => doc(path + '/' + (id || rid())),
+        get: async () => { const docs = await listCol(path); return { docs, size: docs.length, empty: !docs.length, metadata: meta }; },
+        onSnapshot: (next, err) => sub({ doc: false, path, read: async () => { const docs = await listCol(path); return { docs, size: docs.length, empty: !docs.length, docChanges: () => [], metadata: meta }; } }, next, err),
+      };
+    }
+    const KEEP = /^(config|chunks|batches|orders|partners|audit)\/[^/]+$/;
+    const store = {
+      kind: B.kind, persisted: false,
+      async exportAll() { const docs = (await B.list('')).filter(([k]) => KEEP.test(k)); return JSON.stringify({ app: 'agc-offline', v: 1, at: Date.now(), docs }); },
+      async importAll(text) {
+        let o; try { o = JSON.parse(String(text).replace(/^﻿/, '').trim()); } catch { throw new Error('不是有效的备份内容'); }
+        if (!o || o.app !== 'agc-offline' || !Array.isArray(o.docs)) throw new Error('不是本系统的备份文件');
+        const docs = o.docs.filter((d) => Array.isArray(d) && typeof d[0] === 'string' && KEEP.test(d[0]) && d[1] && typeof d[1] === 'object');
+        if (!docs.some(([k]) => k === 'config/main')) throw new Error('备份里没有保险库信息，无法恢复');
+        await B.clear(); for (const [k, v] of docs) await B.put(k, v);
+        changed('*'); return docs.length;
+      },
+    };
+    try { if (navigator.storage && navigator.storage.persist) store.persisted = (await navigator.storage.persisted()) || (await navigator.storage.persist()); } catch {}
+    const user = { id: async () => 'local', canEdit: async () => true, can: async () => true, profiles: async (ids) => Object.fromEntries(ids.map((i) => [i, { name: '我' }])) };
+    const dl = { save: async ({ filename, data }) => {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: /\.csv$/.test(filename) ? 'text/csv;charset=utf-8' : 'application/json' }));
+      a.download = filename; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); return { status: 'saved' };
+    } };
+    return { db: { doc, collection }, user, dl, store };
+  };
+})();
+</script>
+<script>
+{
+/* ---------- 基础工具 ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const usd = (c, d = 2) => (c == null || Number.isNaN(c) ? '-' : (c < 0 ? '-$' : '$') + (Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }));
+const face = (c) => '$' + c / 100;
+const pct = (r) => (r == null || !Number.isFinite(r) ? '-' : (r * 100).toFixed(2) + '%');
+const pad = (n) => String(n).padStart(2, '0');
+const dt = (ms) => { if (!ms) return '-'; const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const dayKey = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const rid = (n = 4) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+const genNo = (p) => { const d = new Date(); return `${p}${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}${rid(2)}`; };
+const fmtCode = (c) => c.match(/.{1,4}/g).join('-');
+const mask = (l4) => '****-****-****-' + l4;
+const TAB = rid(4);
+const FACES = [1000, 2500, 5000, 10000, 20000, 50000];
+const ST = { in: ['在库', 't-in'], sold: ['已出库', 't-sold'], frz: ['冻结', 't-frz'], inv: ['作废', 't-inv'] };
+const NEXT = { in: ['frz', 'inv'], frz: ['in', 'inv'], sold: ['inv'], inv: [] };
+const CHUNK = 400;
+const tag = (s) => `<span class="tag ${ST[s][1]}">${ST[s][0]}</span>`;
+
+/* ---------- 状态 ---------- */
+const S = {
+  db: null, user: null, dl: null, me: null, isAdmin: false, canWrite: false, phase: 'connecting',
+  config: undefined, chunks: new Map(), batches: new Map(), orders: new Map(), partners: new Map(), auditDocs: new Map(),
+  cards: [], fpSet: new Set(), keys: null, busy: false, names: {}, view: 'overview', preview: null, sel: new Set(), selMode: false, shown: new Map(), after: null,
+  theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
+  f: {
+    days: 30, unlock: '', newPass: '', newPass2: '',
+    imp: { supplier: '', rate: 82, face: 2500, text: '', note: '' },
+    ord: { customer: '', note: '', items: [{ f: 2500, q: 1, r: 92 }] },
+    q: { s: '', f: '', t: '', b: '', o: '', n: 30, sort: 'new' }, take: { f: 0, customer: '', r: 92 },
+    pt: { kind: 'supplier', name: '', contact: '' }, aq: '', al: {}, sp: null,
+  },
+  m: null,
+};
+const cfg = () => S.config || {};
+
+/* ---------- 加密：PBKDF2 派生密钥，AES-256-GCM 加密卡密，HMAC 指纹去重 ---------- */
+const te = new TextEncoder(), td = new TextDecoder();
+const b64 = (buf) => { const u = new Uint8Array(buf); let s = ''; for (const b of u) s += String.fromCharCode(b); return btoa(s); };
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function deriveKeys(pass, salt, iter) {
+  const base = await crypto.subtle.importKey('raw', te.encode(pass), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: unb64(salt), iterations: iter, hash: 'SHA-256' }, base, 512);
+  return {
+    enc: await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']),
+    mac: await crypto.subtle.importKey('raw', bits.slice(32), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']),
+  };
+}
+async function encrypt(keys, text, aad) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: te.encode(aad) }, keys.enc, te.encode(text)));
+  const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12); return b64(out);
+}
+async function decrypt(keys, blob, aad) {
+  const u = unb64(blob);
+  return td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12), additionalData: te.encode(aad) }, keys.enc, u.slice(12)));
+}
+const fingerprint = async (code) => b64((await crypto.subtle.sign('HMAC', S.keys.mac, te.encode(code))).slice(0, 16));
+async function reveal(card) {
+  try { return await decrypt(S.keys, card.e, card.h); }
+  catch { throw new Error(`卡密 ${mask(card.l)} 解密失败：数据可能被篡改，或保险库口令不一致`); }
+}
+
+/* ---------- 卡密规则 ---------- */
+const normalize = (raw) => raw.normalize('NFKC').toUpperCase().replace(/[\s\-_​-‍﻿]/g, '');
+function checkCode(c) {
+  if (!/^[A-Z0-9]+$/.test(c)) return '包含非法字符（仅允许字母与数字）';
+  if (c.length !== 16) return `长度应为 16 位，实际 ${c.length} 位`;
+  if (cfg().strictPrefix !== false && c[0] !== 'X') return '美区卡密应以 X 开头';
+  return null;
+}
+function checkFace(c) {
+  const min = cfg().minFace ?? 200, max = cfg().maxFace ?? 50000;
+  if (!Number.isInteger(c) || c % 100) return '面值须为整数美元';
+  if (c < min || c > max) return `面值须在 ${face(min)} ~ ${face(max)} 之间`;
+  return null;
+}
+const HEADER = new Set(['CODE', 'CARD', 'CARDCODE', '卡密', '卡号', 'REDEEMCODE']);
+async function analyze(text, defFace, fpSet) {
+  const lines = [], seen = new Set();
+  const rows = text.split(/\r?\n/);
+  if (rows.length > 5000) throw new Error('单次最多导入 5000 行，请分批');
+  for (let idx = 0; idx < rows.length; idx++) {
+    const t = rows[idx].trim();
+    if (!t || t.startsWith('#')) continue;
+    const parts = t.split(/[,\t;，]/).map((s) => s.trim());
+    const code = normalize(parts[0] || '');
+    if (HEADER.has(code)) continue;
+    let f = defFace;
+    if (parts[1]) { const n = Number(parts[1].replace(/^\$|USD$/gi, '')); f = Number.isFinite(n) ? Math.round(n * 100) : NaN; }
+    let err = !Number.isFinite(f) ? '缺少或无法识别面值' : checkCode(code) || checkFace(f);
+    let st = err ? 'bad' : 'ok', h = null;
+    if (!err) {
+      h = await fingerprint(code);
+      if (seen.has(h)) { st = 'dupf'; err = '文件内重复'; }
+      else if (fpSet.has(h)) { st = 'dupd'; err = '系统中已存在该卡密'; }
+      seen.add(h);
+    }
+    lines.push({ line: idx + 1, code, h, f, st, err, l4: (code.slice(-4) || '????').padStart(4, '?') });
+  }
+  return lines;
+}
+
+/* ---------- 数据库 ---------- */
+function rebuildCards() {
+  const out = [];
+  for (const [k, d] of S.chunks) (d.cards || []).forEach((c, i) => out.push({ ...c, key: k + ':' + i, k, i, b: d.batchId }));
+  out.sort((x, y) => x.a - y.a || (x.k < y.k ? -1 : x.k > y.k ? 1 : 0) || x.i - y.i);
+  S.cards = out; S.fpSet = new Set(out.map((c) => c.h));
+}
+function watch(path, onDocs) {
+  let first = true;
+  return S.db.collection(path).onSnapshot((snap) => {
+    onDocs(snap.docs.filter((d) => d.exists));
+    if (first && !snap.metadata.fromCache) { first = false; loaded(path); }
+    schedule();
+  }, (e) => { loaded(path); toast('数据连接中断：' + (e.message || e.code), true); });
+}
+const pending = new Set(['config', 'chunks', 'batches', 'orders', 'partners', 'audit']);
+function loaded(p) { pending.delete(p); if (!pending.size && S.phase === 'loading') { S.phase = 'ready'; schedule(); } }
+let raf = 0;
+function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); }
+
+async function withLock(fn) {
+  const ref = S.db.doc('locks/inventory'), holder = (S.me || 'anon') + ':' + TAB;
+  for (let t = 0; t < 30; t++) {
+    const r = await ref.acquire({ holder, ttlMs: 20000 });
+    if (r.acquired) {
+      try { return await fn(); }
+      finally { ref.acquire({ holder, ttlMs: 1000 }).catch(() => {}); }
+    }
+    await sleep(400 + Math.random() * 600);
+  }
+  throw new Error('其他人正在操作库存，请稍后再试');
+}
+async function freshChunks(ids) {
+  const out = new Map();
+  if (ids) { for (const id of ids) { const s = await S.db.doc('chunks/' + id).get(); if (s.exists) out.set(id, structuredClone(s.data())); } }
+  else { const s = await S.db.collection('chunks').get(); for (const d of s.docs) if (d.exists) out.set(d.id, structuredClone(d.data())); }
+  return out;
+}
+async function audit(a, d = {}) {
+  const day = dayKey(Date.now()), holder = (S.me || 'anon') + ':' + TAB;
+  for (let n = 1; n < 30; n++) {
+    const ref = S.db.doc('audit/' + day + (n > 1 ? '_' + n : ''));
+    let got = false;
+    for (let t = 0; t < 20 && !got; t++) { got = (await ref.acquire({ holder, ttlMs: 8000 })).acquired; if (!got) await sleep(300); }
+    try {
+      const s = await ref.get(); const entries = s.exists ? [...(s.data().entries || [])] : [];
+      if (entries.length >= 1200) continue;
+      entries.push({ t: Date.now(), u: S.me, a, d });
+      await ref.set({ day, entries });
+      return;
+    } finally { ref.acquire({ holder, ttlMs: 1000 }).catch(() => {}); }
+  }
+}
+
+/* ---------- 业务操作 ---------- */
+async function act(fn, ok) {
+  if (S.busy) return; S.busy = true; schedule();
+  try { const r = await fn(); if (ok) toast(typeof ok === 'function' ? ok(r) : ok); return r; }
+  catch (e) { toast(e.message || String(e), true); }
+  finally { S.busy = false; schedule(); }
+}
+const needKeys = () => { if (!S.keys) throw new Error('请先输入保险库口令解锁'); };
+const needWrite = () => { if (!S.canWrite) throw new Error('你的访问级别只能查看，请让所有者把你设为编辑者'); };
+const needAdmin = () => { if (!S.isAdmin) throw new Error('该操作仅管理员（所有者 / 编辑者）可执行'); };
+
+async function createVault() {
+  needAdmin();
+  const p = S.f.newPass;
+  if (p.length < 10 || !/[A-Za-z]/.test(p) || !/\d/.test(p)) throw new Error('口令至少 10 位，且同时包含字母和数字');
+  if (p !== S.f.newPass2) throw new Error('两次输入的口令不一致');
+  await withLock(async () => {
+    const s = await S.db.doc('config/main').get();
+    if (s.exists && s.data().vault) throw new Error('保险库已存在');
+    const salt = b64(crypto.getRandomValues(new Uint8Array(16))), iter = 600000;
+    const keys = await deriveKeys(p, salt, iter);
+    await S.db.doc('config/main').set({
+      vault: { salt, iter, check: await encrypt(keys, 'AGC-VAULT-OK', 'vault') },
+      strictPrefix: true, minFace: 200, maxFace: 50000,
+      alerts: { 1000: 50, 2500: 50, 5000: 30, 10000: 20, 20000: 10 }, createdAt: Date.now(), createdBy: S.me,
+    });
+    S.keys = keys;
+  });
+  S.f.newPass = S.f.newPass2 = '';
+  await audit('vault.create');
+}
+async function unlock() {
+  const v = cfg().vault; if (!v) throw new Error('保险库尚未初始化');
+  const keys = await deriveKeys(S.f.unlock, v.salt, v.iter);
+  try { if ((await decrypt(keys, v.check, 'vault')) !== 'AGC-VAULT-OK') throw 0; }
+  catch { throw new Error('口令错误'); }
+  S.keys = keys; S.f.unlock = '';
+}
+async function previewImport() {
+  needKeys();
+  const i = S.f.imp;
+  if (!i.text.trim()) throw new Error('请粘贴卡密或读取文件');
+  S.preview = await analyze(i.text, Number(i.face), S.fpSet);
+}
+async function commitImport() {
+  needWrite(); needKeys();
+  const i = S.f.imp, rate = Number(i.rate) / 100;
+  if (!i.supplier) throw new Error('请选择供应商');
+  if (!(rate > 0 && rate <= 1.5)) throw new Error('进货折扣须在 0~150% 之间');
+  return withLock(async () => {
+    const fresh = await freshChunks();
+    const fps = new Set(); for (const d of fresh.values()) for (const c of d.cards) fps.add(c.h);
+    const lines = await analyze(i.text, Number(i.face), fps);
+    const ok = lines.filter((l) => l.st === 'ok');
+    if (!ok.length) throw new Error('没有可入库的有效卡密');
+    const batchId = genNo('B'), now = Date.now();
+    const cards = [];
+    for (const l of ok) cards.push({ h: l.h, e: await encrypt(S.keys, l.code, l.h), l: l.code.slice(-4), f: l.f, c: Math.round(l.f * rate), s: 'in', r: '', o: null, p: null, t: null, a: now });
+    const face = cards.reduce((s, c) => s + c.f, 0), cost = cards.reduce((s, c) => s + c.c, 0);
+    await S.db.doc('batches/' + batchId).set({ no: batchId, supplier: i.supplier, rate, count: cards.length, rejected: lines.length - cards.length, face, cost, note: i.note || '', by: S.me, at: now });
+    for (let n = 0; n * CHUNK < cards.length; n++) {
+      await S.db.doc(`chunks/${batchId}-${n}`).set({ batchId, at: now, cards: cards.slice(n * CHUNK, (n + 1) * CHUNK) });
+    }
+    for (const c of cards) S.fpSet.add(c.h);
+    await audit('batch.import', { batch: batchId, count: cards.length, rejected: lines.length - cards.length, face });
+    S.preview = null; S.f.imp.text = ''; S.f.imp.note = '';
+    return { batchId, count: cards.length, face, cost };
+  });
+}
+async function setStatus(keys, to, reason) {
+  needWrite();
+  if (!reason || reason.trim().length < 2) throw new Error('请填写原因');
+  return withLock(async () => {
+    const ids = [...new Set(keys.map((k) => k.split(':')[0]))];
+    const fresh = await freshChunks(ids);
+    const bad = [];
+    for (const k of keys) {
+      const [cid, i] = k.split(':'); const c = fresh.get(cid)?.cards[+i];
+      if (!c) { bad.push(k); continue; }
+      if (!NEXT[c.s].includes(to)) bad.push(k);
+      else if (to === 'in' && c.o && !S.isAdmin) throw new Error('已交付过客户的冻结卡只能由管理员解冻');
+    }
+    if (bad.length) throw new Error(`有 ${bad.length} 张卡不能变更为「${ST[to][0]}」（状态不允许）`);
+    for (const k of keys) {
+      const [cid, i] = k.split(':'); const c = fresh.get(cid).cards[+i];
+      c.s = to; c.r = reason.trim();
+      if (to === 'in') { c.o = null; c.p = null; c.t = null; }
+    }
+    for (const id of ids) await S.db.doc('chunks/' + id).update({ cards: fresh.get(id).cards });
+    await audit('card.status', { n: keys.length, to, reason: reason.trim(), cards: keys.slice(0, 50) });
+    S.sel.clear();
+    return keys.length;
+  });
+}
+async function createOrder(o = S.f.ord, quick = false) {
+  needWrite();
+  if (!o.customer && !quick) throw new Error('请选择客户');
+  const items = o.items.map((it) => ({ f: Number(it.f), q: Number(it.q), r: Number(it.r) / 100 }));
+  if (new Set(items.map((x) => x.f)).size !== items.length) throw new Error('同一面值只能出现一次');
+  for (const it of items) {
+    if (!Number.isInteger(it.q) || it.q < 1 || it.q > 1000) throw new Error('数量须为 1~1000 的整数');
+    if (!(it.r > 0 && it.r <= 1.5)) throw new Error('售价折扣须在 0~150% 之间');
+  }
+  return withLock(async () => {
+    const fresh = await freshChunks();
+    const pool = [];
+    for (const [k, d] of fresh) d.cards.forEach((c, i) => { if (c.s === 'in') pool.push({ k, i, a: c.a, f: c.f, c: c.c }); });
+    pool.sort((x, y) => x.a - y.a || (x.k < y.k ? -1 : x.k > y.k ? 1 : 0) || x.i - y.i);
+    const picks = [], short = [];
+    for (const it of items) {
+      const got = pool.filter((c) => c.f === it.f).slice(0, it.q);
+      if (got.length < it.q) short.push(`${face(it.f)} 需要 ${it.q} 张，仅有 ${got.length} 张`);
+      picks.push({ it, got, unit: Math.round(it.f * it.r) });
+    }
+    if (short.length) throw new Error('库存不足，订单未创建：' + short.join('；'));
+    const id = genNo('O'), now = Date.now();
+    const refs = picks.flatMap((p) => p.got.map((c) => [c.k, c.i]));
+    const sum = (fn) => picks.reduce((s, p) => s + fn(p), 0);
+    const order = {
+      no: id, customer: o.customer, status: 'completed', note: o.note || '', by: S.me, at: now, exportCount: 0, lastExport: null,
+      items: picks.map((p) => ({ f: p.it.f, q: p.it.q, r: p.it.r, unit: p.unit })), refs,
+      count: refs.length, face: sum((p) => p.it.f * p.got.length), price: sum((p) => p.unit * p.got.length), cost: sum((p) => p.got.reduce((s, c) => s + c.c, 0)),
+    };
+    await S.db.doc('orders/' + id).set(order);
+    const touched = new Set();
+    for (const p of picks) for (const c of p.got) {
+      const card = fresh.get(c.k).cards[c.i];
+      Object.assign(card, { s: 'sold', o: id, p: p.unit, t: now, r: '' }); touched.add(c.k);
+    }
+    try { for (const k of touched) await S.db.doc('chunks/' + k).update({ cards: fresh.get(k).cards }); }
+    catch (e) { await S.db.doc('orders/' + id).update({ status: 'cancelled', cancelReason: '系统：写入卡密状态失败，请核对' }).catch(() => {}); throw e; }
+    await audit('order.create', { order: id, count: order.count, face: order.face, price: order.price });
+    if (quick) return { order, picked: picks.flatMap((p) => p.got.map((c) => fresh.get(c.k).cards[c.i])) };
+    S.f.ord = { customer: o.customer, note: '', items: [{ f: 2500, q: 1, r: 92 }] };
+    return order;
+  });
+}
+async function exportOrder(id) {
+  needWrite(); needKeys();
+  const snap = await S.db.doc('orders/' + id).get(), o = snap.exists && snap.data();
+  if (!o || o.status !== 'completed') throw new Error('已取消的订单不能导出');
+  if (o.exportCount > 0 && !S.isAdmin) throw new Error('该订单已导出过，重复导出需管理员操作');
+  const fresh = await freshChunks([...new Set(o.refs.map((r) => r[0]))]);
+  const cards = o.refs.map(([k, i]) => fresh.get(k)?.cards[i]).filter((c) => c && c.s === 'sold' && c.o === id);
+  if (!cards.length) throw new Error('该订单没有可导出的卡密（可能已被冻结或作废）');
+  const out = [];
+  for (const c of cards) out.push({ f: c.f, code: fmtCode(await reveal(c)) });
+  await S.db.doc('orders/' + id).update({ exportCount: (o.exportCount || 0) + 1, lastExport: Date.now() });
+  await audit('order.export', { order: id, count: out.length, nth: (o.exportCount || 0) + 1 });
+  return { no: id, nth: (o.exportCount || 0) + 1, out };
+}
+async function cancelOrder(id, reason) {
+  needWrite();
+  if (!reason || reason.trim().length < 2) throw new Error('请填写取消原因');
+  return withLock(async () => {
+    const s = await S.db.doc('orders/' + id).get(); const o = s.exists && s.data();
+    if (!o || o.status !== 'completed') throw new Error('订单已取消');
+    const ids = [...new Set(o.refs.map((r) => r[0]))], fresh = await freshChunks(ids);
+    let n = 0;
+    for (const [k, i] of o.refs) {
+      const c = fresh.get(k)?.cards[i]; if (!c || c.s !== 'sold' || c.o !== id) continue; n++;
+      if (o.exportCount > 0) { c.s = 'frz'; c.r = `订单 ${id} 已导出后取消：${reason.trim()}`; }
+      else Object.assign(c, { s: 'in', o: null, p: null, t: null, r: '' });
+    }
+    for (const k of ids) if (fresh.has(k)) await S.db.doc('chunks/' + k).update({ cards: fresh.get(k).cards });
+    await S.db.doc('orders/' + id).update({ status: 'cancelled', cancelReason: reason.trim(), cancelledAt: Date.now(), cancelledBy: S.me });
+    const r = o.exportCount > 0 ? { frozen: n, restocked: 0 } : { frozen: 0, restocked: n };
+    await audit('order.cancel', { order: id, reason: reason.trim(), ...r });
+    return r;
+  });
+}
+async function savePartner() {
+  needWrite();
+  const p = S.f.pt, name = p.name.trim();
+  if (!name) throw new Error('请填写名称');
+  if ([...S.partners.values()].some((x) => x.kind === p.kind && x.name === name)) throw new Error('名称已存在');
+  const id = rid(6);
+  const doc = { kind: p.kind, name, contact: p.contact.trim(), active: true, at: Date.now() };
+  await S.db.doc('partners/' + id).set(doc); S.partners.set(id, doc);
+  await audit('partner.create', { kind: p.kind, name });
+  S.f.pt.name = S.f.pt.contact = '';
+}
+async function saveDownload(name, text) {
+  if (!S.dl) throw new Error('当前环境不支持下载，请用“复制”');
+  try { await S.dl.save({ filename: name, data: '﻿' + text }); }
+  catch (e) { if (e.code !== 'declined') throw new Error('下载失败：' + (e.message || e.code)); }
+}
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); toast('已复制'); } catch { toast('复制被浏览器拒绝，请手动选择文本复制', true); }
+}
+
+/* ---------- 派生数据 ---------- */
+function stats(days) {
+  const now = Date.now(), since = now - days * 864e5, today = dayKey(now);
+  const k = { in: 0, inFace: 0, inCost: 0, frz: 0, inv: 0, todayIn: 0, todayOut: 0 };
+  const byFace = new Map(), trend = new Map();
+  for (let d = days - 1; d >= 0; d--) trend.set(dayKey(now - d * 864e5), { inF: 0, outF: 0, inN: 0, outN: 0 });
+  for (const c of S.cards) {
+    const bf = byFace.get(c.f) || { in: 0, frz: 0, sold: 0, inv: 0, cost: 0 }; byFace.set(c.f, bf);
+    bf[c.s]++;
+    if (c.s === 'in') { k.in++; k.inFace += c.f; k.inCost += c.c; bf.cost += c.c; }
+    if (c.s === 'frz') k.frz++; if (c.s === 'inv') k.inv++;
+    if (dayKey(c.a) === today) k.todayIn++;
+    if (c.t && (c.s === 'sold' || c.s === 'inv') && dayKey(c.t) === today) k.todayOut++;
+    const ti = trend.get(dayKey(c.a)); if (ti) { ti.inF += c.f; ti.inN++; }
+    if (c.t && c.o && (c.s === 'sold' || c.s === 'inv')) { const to = trend.get(dayKey(c.t)); if (to) { to.outF += c.f; to.outN++; } }
+  }
+  const al = cfg().alerts || {};
+  for (const f of Object.keys(al)) if (!byFace.has(+f)) byFace.set(+f, { in: 0, frz: 0, sold: 0, inv: 0, cost: 0 });
+  const sales = { n: 0, cards: 0, face: 0, price: 0, cost: 0 };
+  for (const o of S.orders.values()) if (o.status === 'completed' && o.at >= since) { sales.n++; sales.cards += o.count; sales.face += o.face; sales.price += o.price; sales.cost += o.cost; }
+  const faces = [...byFace.entries()].sort((a, b) => a[0] - b[0]).map(([f, v]) => ({ f, ...v, min: al[f] ?? null, low: al[f] != null && v.in < al[f] }));
+  return { k, sales, faces, trend: [...trend.entries()].map(([d, v]) => ({ d, ...v })) };
+}
+const pname = (id) => (!id ? '未指定' : S.partners.get(id)?.name || '（已删除）');
+const uname = (id) => (id && S.names[id]) || (id === S.me ? '我' : '成员');
+async function resolveNames(ids) {
+  if (!S.user) return;
+  const need = [...new Set(ids)].filter((x) => x && !(x in S.names));
+  if (!need.length) return;
+  try { const ps = await S.user.profiles(need); for (const id of need) S.names[id] = ps[id]?.name || ''; schedule(); } catch {}
+}
+
+
+/* ---------- 渲染 ---------- */
+const MOON = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>';
+const SUN = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>';
+const I = {
+  eye: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  eyeOff: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7a9.8 9.8 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
+  arrow: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  sort: '<svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true"><path d="M6 1l4.5 5h-9z" fill="currentColor"/><path d="M6 15l4.5-5h-9z" fill="currentColor" opacity=".45"/></svg>',
+};
+const SL = { in: '在库', sold: '已出', frz: '冻结', inv: '作废' };
+const VERB = { in: '解冻回库', frz: '冻结', inv: '作废' };
+const SORTL = { new: '最新入库', old: '最早入库', face: '面值从高到低' };
+const md = (ms) => { const d = new Date(ms); return `${pad(d.getMonth() + 1)}/${pad(d.getDate())}`; };
+const roleName = () => '本机';
+const csvq = (v) => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+
+function render() {
+  const a = document.activeElement, fid = a && a.id, ss = a && a.selectionStart, se = a && a.selectionEnd;
+  document.documentElement.dataset.theme = S.theme;
+  $('#themeBtn').innerHTML = S.theme === 'dark' ? SUN : MOON;
+  const nv = S.view === 'audit-log' ? 'system' : S.view;
+  for (const t of document.querySelectorAll('#tabs a')) { const on = t.dataset.v === nv; t.classList.toggle('cur', on); on ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current'); }
+  const gq = $('#gq'); if (gq !== document.activeElement && gq.value !== S.f.q.t) gq.value = S.f.q.t;
+  const v = $('#view'); v.className = S.anim && S.phase === 'ready' ? 'enter' : ''; if (S.phase === 'ready') S.anim = false;
+  v.innerHTML = view();
+  renderModal();
+  if (fid && fid !== 'gq') { const n = document.getElementById(fid); if (n && n !== document.activeElement) { n.focus(); try { if (ss != null) n.setSelectionRange(ss, se); } catch {} } }
+  if (S.view === 'report') mountChart();
+}
+const PH = {
+  inbound: ['入库', '粘贴或读取文件批量导入，自动校验格式、查重后加密保存'],
+  outbound: ['出库', '按面值先进先出拣卡，生成订单后导出交付；只要一张时用首页的「取一张」'],
+  report: ['报表', '在库、销售、毛利与每日出入库'],
+  system: ['设置', '供应商与客户、库存预警线、安全与权限'],
+  'audit-log': ['审计日志', '谁在什么时候做了什么'],
+};
+function view() {
+  if (S.phase === 'nodb') return `<div class="panel"><h2>无法打开本机存储</h2><p>这个浏览器禁止本页保存数据。请用 Safari、Chrome 或 Edge 直接打开本页（不要用无痕模式）。</p></div>`;
+  if (S.phase !== 'ready') return `<div class="home"><div class="hero" style="min-height:420px;display:grid;place-items:center;color:#8f8a80;letter-spacing:.2em">正在加载库存…</div></div>`;
+  if (!S.config?.vault) return setupView();
+  if (S.view === 'overview') return home();
+  const ph = PH[S.view], fn = { inbound, outbound, report, system, 'audit-log': auditView }[S.view];
+  return `<div class="page-h"><div><h2>${ph[0]}</h2><p>${ph[1]}</p></div></div>${lockBar()}${fn()}`;
+}
+
+/* 首页：黑金主卡 + 卡密清单 */
+function counts() { const n = { all: S.cards.length, in: 0, sold: 0, frz: 0, inv: 0 }; for (const c of S.cards) n[c.s]++; return n; }
+const big = (s) => `--fs:${s.length <= 3 ? 84 : Math.max(44, 84 - (s.length - 3) * 8)}px`;
+function hero(n) {
+  let inFace = 0, soldFace = 0, allFace = 0; const byF = new Map();
+  for (const c of S.cards) {
+    allFace += c.f; const b = byF.get(c.f) || { in: 0, all: 0 }; b.all++;
+    if (c.s === 'in') { b.in++; inFace += c.f; } if (c.s === 'sold') soldFace += c.f; byF.set(c.f, b);
+  }
+  const al = cfg().alerts || {};
+  const faces = [...byF.entries()].sort((a, b) => a[0] - b[0]).map(([f, v]) => ({ f, ...v, low: al[f] != null && v.in < al[f] }));
+  const low = faces.filter((x) => x.low);
+  const cnt = n.in.toLocaleString('en-US'), amt = (inFace / 100).toLocaleString('en-US', { maximumFractionDigits: 0 });
+  const pIn = n.all ? n.in / n.all : 0, pSold = n.all ? n.sold / n.all : 0;
+  const w = S.canWrite;
+  return `<section class="hero" aria-label="库存总览">
+   <div class="hero-top"><span class="eyebrow"><i class="${S.keys ? 'on' : ''}"></i>卡密库</span>
+    <button class="hpill" id="rolePill" ${w ? `data-act="${S.keys ? 'lockNow' : 'askUnlock'}"` : 'disabled'} title="${S.keys ? '点击立即锁定保险库' : '点击输入口令解锁'}">${S.keys ? '已解锁' : '已锁定'} · ${roleName()}</button></div>
+   <h2>Apple Gift Card</h2><div class="hsub">美区 · USD · 16 位兑换码</div>
+   <div class="nums">
+    <div><label>在库</label><div class="v"><b style="${big(cnt)}">${cnt}</b><small>张</small></div></div><i class="vr"></i>
+    <div><label>在库面值</label><div class="v"><span class="cur foil">$</span><b class="g" style="${big(amt)}">${amt}</b><small>USD</small></div></div>
+   </div>
+   <div class="inner">
+    <div class="inner-h"><span>库存总览</span><span>合计在库<b class="foil">${usd(inFace, 0)}</b></span></div>
+    <div class="t3"><div class="g"><b>${n.in}</b><span>张在库</span><p>${usd(inFace, 0)}</p></div><div class="o"><b>${n.sold}</b><span>张已出</span><p>${usd(soldFace, 0)}</p></div><div><b>${n.all}</b><span>张累计</span><p>${usd(allFace, 0)}</p></div></div>
+    <div class="prog" role="img" aria-label="在库占比 ${Math.round(pIn * 100)}%"><i style="width:${pIn * 100}%"></i></div>
+    <div class="prog-l"><span>在库 <b>${Math.round(pIn * 100)}%</b></span>${n.frz + n.inv ? `<span>冻结 / 作废 <b>${n.frz} / ${n.inv}</b></span>` : ''}<span>已出 <b>${Math.round(pSold * 100)}%</b></span></div>
+    ${faces.length ? `<div class="faces">${faces.map((x) => `<button class="fc ${x.low ? 'low' : ''} ${S.f.q.f == x.f ? 'on' : ''}" data-act="faceTile" data-arg="${x.f}" aria-label="${face(x.f)} 在库 ${x.in} 张，共 ${x.all} 张"><span class="f">${face(x.f)}</span><span class="n">${x.in}</span><span class="t">共 ${x.all} 张</span><span class="bar"><i style="width:${(x.in / x.all) * 100}%"></i></span><span class="tv">${usd(x.in * x.f)}</span></button>`).join('')}</div>` : ''}
+    ${low.length ? `<div class="hwarn">余量偏紧 ${low.slice(0, 3).map((x) => `${face(x.f)}（剩 ${x.in}）`).join('、')}${low.length > 3 ? ' 等' : ''}，建议补货</div>`
+      : !n.all ? `<div class="hwarn">还没有卡密。${w ? '点右侧「+ 新增」导入第一批。' : ''}</div>` : ''}
+   </div>
+   <div class="hfoot"><span>美区 USD · 数据只存本机</span>${w ? `<button class="take" data-act="take" ${n.in ? '' : 'disabled'}>取一张 ${I.arrow}</button>` : ''}</div>
+  </section>`;
+}
+function matchT(c, raw) {
+  const t = (raw || '').trim(); if (!t) return true;
+  const num = t.replace(/^\$/, '').replace(/\s*USD$/i, '');
+  if (/^\d+(\.\d+)?$/.test(num) && c.f === Math.round(+num * 100)) return true;
+  const n = normalize(t);
+  if (/^[BO]\d{8}/.test(n)) return (c.b || '').includes(n) || (c.o || '').includes(n);
+  if (n.length >= 12) return c.l === n.slice(-4);
+  return n.length > 0 && n.length <= 4 && c.l.includes(n);
+}
+function filtered() {
+  const q = S.f.q;
+  let list = S.cards.filter((c) => (!q.s || (q.s === 'bad' ? c.s === 'frz' || c.s === 'inv' : c.s === q.s)) && (!q.f || c.f === +q.f) && (!q.b || c.b === q.b) && (!q.o || c.o === q.o) && matchT(c, q.t));
+  if (q.sort === 'new') list = list.slice().reverse();
+  else if (q.sort === 'face') list = list.slice().reverse().sort((a, b) => b.f - a.f);
+  return list;
+}
+function cardItem(c) {
+  const shown = S.shown.get(c.key), o = c.o && S.orders.get(c.o), sel = S.sel.has(c.key);
+  return `<article class="ci ${c.s}${sel ? ' picked' : ''}" data-act="${S.selMode ? 'selCard' : 'card'}" data-arg="${esc(c.key)}">
+   ${S.selMode ? `<input type="checkbox" class="ck" data-act="sel" data-arg="${esc(c.key)}" ${sel ? 'checked' : ''} aria-label="选择 ${esc(c.l)}">` : ''}<i class="acc"></i>
+   <div class="ci-main">${shown ? `<div class="ci-code shown" data-act="copyCode" data-arg="${esc(c.key)}" title="点按复制">${esc(fmtCode(shown))}</div>` : `<div class="ci-code" aria-label="末四位 ${esc(c.l)}"><span class="m">●●●●-●●●●-●●●●-</span><b>${esc(c.l)}</b></div>`}
+    <div class="ci-meta"><b class="amt">${usd(c.f)}</b><span>USD</span><i>●</i><span>${md(c.a)}</span>${c.o ? `<i>●</i><span class="who">${esc(o ? pname(o.customer) : c.o)}</span>` : ''}</div>
+    ${c.r ? `<div class="ci-r">${esc(c.r)}</div>` : ''}</div>
+   <span class="st ${c.s}">${SL[c.s]}</span>
+   ${S.canWrite ? `<button class="eye" data-act="${shown ? 'hide' : 'reveal'}" data-arg="${esc(c.key)}" aria-label="${shown ? '隐藏卡密' : '查看卡密'}">${shown ? I.eyeOff : I.eye}</button>` : ''}
+  </article>`;
+}
+function listPane(n) {
+  const q = S.f.q, w = S.canWrite;
+  const segs = [['', '全部', n.all], ['in', '在库', n.in], ['sold', '已出', n.sold], ['bad', '异常', n.frz + n.inv]];
+  const base = S.cards.filter((c) => !q.s || (q.s === 'bad' ? c.s === 'frz' || c.s === 'inv' : c.s === q.s));
+  const fc = new Map(); for (const c of base) fc.set(c.f, (fc.get(c.f) || 0) + 1);
+  const allFaces = [...new Set(S.cards.map((c) => c.f))].sort((a, b) => a - b);
+  const list = filtered(), rows = list.slice(0, q.n), ns = S.sel.size;
+  return `<div class="seg" role="tablist" aria-label="按状态筛选">${segs.map(([k, l, c]) => `<button role="tab" aria-selected="${q.s === k}" class="${q.s === k ? 'on' : ''}" data-act="seg" data-arg="${k}">${l}<span class="c">${c}</span></button>`).join('')}</div>
+  <div class="chips"><button class="chip ${!q.f ? 'on' : ''}" data-act="faceChip" data-arg="">全部面值</button>${allFaces.map((f) => `<button class="chip ${+q.f === f ? 'on' : ''}" data-act="faceChip" data-arg="${f}">${face(f)}<small>×${fc.get(f) || 0}</small></button>`).join('')}
+   ${q.b ? `<button class="chip soft" data-act="clearQ" data-arg="b">批次 ${esc(q.b)} ✕</button>` : ''}${q.o ? `<button class="chip soft" data-act="clearQ" data-arg="o">订单 ${esc(q.o)} ✕</button>` : ''}${q.t ? `<button class="chip soft" data-act="clearQ" data-arg="t">搜索「${esc(q.t)}」 ✕</button>` : ''}</div>
+  <div class="lh"><h3>卡密清单</h3><span>· ${list.length}</span></div>
+  <div class="tools"><button class="mini" data-act="sort">${SORTL[q.sort]} ${I.sort}</button>
+   ${w ? `<button class="mini ${S.selMode ? 'on' : ''}" data-act="selMode">${S.selMode ? '完成' : '批量'}</button>` : ''}
+   <button class="mini" data-act="exportList" ${list.length ? '' : 'disabled'}>导出</button>
+   ${w ? '<a class="mini gold" href="#inbound">+ 新增</a>' : ''}<a class="mini" href="#audit-log">记录</a></div>
+  ${rows.length ? `<div class="list">${rows.map(cardItem).join('')}</div>` : `<div class="blank"><b>${S.cards.length ? '没有符合条件的卡密' : '库存是空的'}</b>${S.cards.length ? '换个筛选条件，或清除搜索' : w ? '到「入库」粘贴卡密，系统会自动校验和查重' : '等待操作员入库'}</div>`}
+  ${list.length > rows.length ? `<button class="more" data-act="more">再显示 ${Math.min(30, list.length - rows.length)} 张 · 共 ${list.length} 张</button>` : ''}
+  ${S.selMode ? `<div class="bulk"><span>已选 <b>${ns}</b> 张</span><button class="mini" data-act="selPage">全选已显示</button>
+   <button class="mini" data-act="bulk" data-arg="frz" ${ns ? '' : 'disabled'}>冻结</button><button class="mini" data-act="bulk" data-arg="in" ${ns ? '' : 'disabled'}>解冻</button><button class="mini dan" data-act="bulk" data-arg="inv" ${ns ? '' : 'disabled'}>作废</button></div>` : ''}`;
+}
+function home() {
+  const n = counts();
+  const st = S.store || {}, stale = S.cards.length && (!S.lastBackup || Date.now() - S.lastBackup > 7 * 864e5);
+  const nudge = st.kind === 'memory' ? '<div class="nudge bad"><span>这个浏览器不允许本页保存数据，关闭页面后会丢失。请换用 Safari / Chrome 直接打开，或随时导出备份。</span><button class="btn sm" data-act="backup">导出备份</button></div>'
+    : stale ? `<div class="nudge"><span>${S.lastBackup ? `已 ${Math.floor((Date.now() - S.lastBackup) / 864e5)} 天没有备份` : '还没有备份过'}：数据只存在这台设备上，清理浏览器或换设备前请先备份。</span><button class="btn sm pri" data-act="backup">立即备份</button></div>` : '';
+  return `${nudge}<div class="home"><div>${hero(n)}</div><div>${listPane(n)}</div></div>`;
+}
+
+/* 报表 */
+function report() {
+  const d = S.f.days, s = stats(d), k = s.k, sa = s.sales, profit = sa.price - sa.cost;
+  const maxIn = Math.max(1, ...s.faces.map((r) => r.in));
+  const low = s.faces.filter((r) => r.low);
+  return `<div class="bar-actions"><div class="seg sm" style="flex:0 1 420px">${[7, 30, 90].map((n) => `<button class="${n === d ? 'on' : ''}" data-act="days" data-arg="${n}">近 ${n} 天</button>`).join('')}</div>
+   <span class="mute">${low.length ? `${low.length} 个面值低于预警线` : '各面值库存充足'}</span></div>
+  <div class="kpis">
+   <div class="kpi dark"><span>在库面值</span><b>${usd(k.inFace, 0)}</b><span>库存成本 ${usd(k.inCost, 0)}</span></div>
+   <div class="kpi"><span>在库卡密</span><b>${k.in} 张</b><span>今日入库 ${k.todayIn} · 出库 ${k.todayOut}</span></div>
+   <div class="kpi"><span>近 ${d} 天销售额</span><b>${usd(sa.price, 0)}</b><span>${sa.n} 单 · ${sa.cards} 张 · 面值 ${usd(sa.face, 0)}</span></div>
+   <div class="kpi"><span>近 ${d} 天毛利</span><b>${usd(profit, 0)}</b><span>毛利率 ${sa.price ? pct(profit / sa.price) : '-'}</span></div>
+   <div class="kpi"><span>问题卡</span><b>${k.frz} / ${k.inv}</b><span>冻结 / 作废</span></div>
+  </div>
+  <div class="grid g2">
+   <div class="panel"><h2>每日出入库面值（USD）</h2><div class="fig" id="trend"><svg></svg><div class="tip" id="tip"></div></div>
+    <div class="legend"><span><i style="background:var(--in)"></i>入库面值</span><span><i style="background:var(--out)"></i>出库面值</span></div></div>
+   <div class="panel"><h2>各面值在库</h2>${s.faces.length ? s.faces.map((r) => `<div class="frow"><b>${face(r.f)}</b><div class="bar"><i style="width:${(r.in / maxIn) * 100}%"></i></div><span class="num">${r.in}</span></div>`).join('') : '<div class="empty">暂无库存</div>'}</div>
+  </div>
+  <div class="panel"><h2>面值明细与预警</h2><div class="scroll"><table class="stack"><thead><tr><th>面值</th><th class="num">在库</th><th class="num">在库面值</th><th class="num">平均进价折扣</th><th class="num">冻结</th><th class="num">已出库</th><th class="num">作废</th><th class="num">预警线</th><th>状态</th></tr></thead><tbody>
+  ${s.faces.map((r) => `<tr><td><b>${face(r.f)}</b></td><td class="num">${r.in}</td><td class="num">${usd(r.in * r.f, 0)}</td><td class="num">${r.in ? pct(r.cost / (r.in * r.f)) : '-'}</td><td class="num">${r.frz}</td><td class="num">${r.sold}</td><td class="num">${r.inv}</td><td class="num">${r.min ?? '未设置'}</td>
+  <td>${r.min == null ? '<span class="tag t-mute">未设置</span>' : r.low ? `<span class="tag t-frz">▲ 低库存，需补 ${r.min - r.in} 张</span>` : '<span class="tag t-in">✓ 充足</span>'}</td></tr>`).join('') || '<tr><td colspan="9" class="empty">还没有卡密，去「入库」导入第一批</td></tr>'}
+  </tbody></table></div></div>`;
+}
+
+function setupView() {
+  if (!S.canWrite) return `<div class="panel"><h2>没有访问权限</h2><p>库存数据只对页面所有者、编辑者和协作者开放。请让所有者在页面右上角的 Share 里邀请你，并把权限设为“编辑者”或“协作者”。</p></div>`;
+  if (!S.isAdmin) return `<div class="panel"><h2>等待初始化</h2><p>保险库还没有创建。请让页面所有者打开本页完成初始化。</p></div>`;
+  return `<div class="setup"><svg class="card-art" viewBox="0 0 560 352" role="img" aria-label="黑金礼品卡插画"><defs>
+<linearGradient id="cfoil" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e6b4"/><stop offset=".38" stop-color="#d9b56c"/><stop offset=".62" stop-color="#a47b35"/><stop offset="1" stop-color="#f0d995"/></linearGradient>
+<linearGradient id="cbody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#211d16"/><stop offset=".55" stop-color="#0d0c0a"/><stop offset="1" stop-color="#18140e"/></linearGradient>
+<linearGradient id="csheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".09"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<clipPath id="cclip"><rect width="560" height="352" rx="26"/></clipPath></defs>
+<g clip-path="url(#cclip)"><rect width="560" height="352" fill="url(#cbody)"/>
+<g fill="none" stroke="#d9b56c" stroke-opacity=".09">${Array.from({length:16},(_,i)=>`<circle cx="470" cy="40" r="${40+i*18}"/>`).join('')}</g>
+<rect x="138" width="24" height="352" fill="url(#cfoil)" opacity=".92"/><rect y="118" width="560" height="24" fill="url(#cfoil)" opacity=".92"/>
+<rect x="138" width="3" height="352" fill="#000" opacity=".25"/><rect y="139" width="560" height="3" fill="#000" opacity=".25"/>
+<rect class="sheen" x="-220" y="-40" width="180" height="440" fill="url(#csheen)" transform="skewX(-18)"/></g>
+<g stroke="#5b431c" stroke-width="1.2"><path d="M150 130c-16-34-62-44-62-14 0 22 44 20 62 14z" fill="url(#cfoil)"/><path d="M150 130c16-34 62-44 62-14 0 22-44 20-62 14z" fill="url(#cfoil)"/><path d="M146 136l-20 48 14-4 8 12 6-50zM154 136l20 48-14-4-8 12-6-50z" fill="url(#cfoil)"/><circle cx="150" cy="131" r="10" fill="url(#cfoil)"/></g>
+<rect x="1" y="1" width="558" height="350" rx="25" fill="none" stroke="url(#cfoil)" stroke-opacity=".75"/>
+<rect x="14" y="14" width="532" height="324" rx="18" fill="none" stroke="#d9b56c" stroke-opacity=".16"/>
+<text x="236" y="92" font-family="Cormorant Garamond,serif" font-size="22" letter-spacing="9" fill="url(#cfoil)">GIFT CARD</text>
+<text x="236" y="70" font-family="Inter,sans-serif" font-size="11" letter-spacing="4" fill="#9b917e">PRIVATE VAULT</text>
+<text x="514" y="262" text-anchor="end" font-family="Cormorant Garamond,serif" font-weight="600" font-size="96" fill="url(#cfoil)">$100</text>
+<text x="40" y="314" font-family="JetBrains Mono,monospace" font-size="19" letter-spacing="2" fill="#e6dcc6" fill-opacity=".85">•••• •••• •••• 7K2Q</text>
+<text x="514" y="314" text-anchor="end" font-family="Inter,sans-serif" font-size="12" letter-spacing="3" fill="#9b917e">US · USD</text></svg><div class="panel"><h2>为你的卡密建一座<em>私人金库</em></h2>
+  <p>所有卡密会先在你的浏览器里用这个口令加密，再保存在这台设备的浏览器里；存下来的只有密文、指纹和末四位，不用登录、不经过任何服务器，断网也能用。<b>口令无法找回</b>，丢失后所有卡密都无法解密，请离线保存。数据只在这台设备上，记得定期在「设置」里导出备份。</p>
+  <div class="grid" style="gap:10px;margin-top:12px">
+  <label class="f"><span>保险库口令（≥10 位，含字母和数字）</span><input id="np1" type="password" autocomplete="new-password" data-bind="newPass" value="${esc(S.f.newPass)}"></label>
+  <label class="f"><span>再次输入</span><input id="np2" type="password" autocomplete="new-password" data-bind="newPass2" value="${esc(S.f.newPass2)}"></label>
+  <div class="bar-actions" style="margin:0"><button class="btn pri" data-act="createVault" ${S.busy ? 'disabled' : ''}>${S.busy ? '正在生成密钥…' : '创建保险库'}</button><button class="btn" data-act="restore">已有备份？从备份恢复</button></div></div></div></div>`;
+}
+function lockBar() {
+  if (S.keys) return '';
+  return `<div class="panel lock"><b>保险库已锁定</b><span class="mute">浏览与统计无需解锁；入库、查看明文、导出交付需要口令。</span>
+  <input id="unl" type="password" placeholder="输入保险库口令" autocomplete="current-password" data-bind="unlock" value="${esc(S.f.unlock)}" data-enter="unlock">
+  <button class="btn pri" data-act="unlock" ${S.busy ? 'disabled' : ''}>${S.busy ? '验证中…' : '解锁'}</button></div>`;
+}
+let ro = null;
+function mountChart() {
+  const box = $('#trend'); if (!box) return;
+  if (ro) ro.disconnect();
+  const s = stats(S.f.days).trend;
+  const draw = () => {
+    const svg = box.querySelector('svg'), W = box.clientWidth, H = box.clientHeight; if (!W) return;
+    const L = 52, R = 8, T = 10, B = 26, n = s.length;
+    const max = Math.max(100, ...s.map((x) => Math.max(x.inF, x.outF)));
+    const step = 10 ** Math.floor(Math.log10(max / 4)), nice = Math.ceil(max / 4 / step) * step, top = nice * 4;
+    const y = (v) => T + (H - T - B) * (1 - v / top), gw = (W - L - R) / n, bw = Math.max(1, Math.min(12, (gw * 0.8 - 2) / 2));
+    const col = (x, v, c) => { const h = Math.max(0, H - B - y(v)); if (!h) return ''; const r = Math.min(4, bw / 2, h); const yy = H - B - h;
+      return `<path fill="${c}" d="M${x},${H - B}V${yy + r}Q${x},${yy} ${x + r},${yy}H${x + bw - r}Q${x + bw},${yy} ${x + bw},${yy + r}V${H - B}Z"/>`; };
+    let g = '';
+    for (let i = 0; i <= 4; i++) { const v = nice * i, yy = y(v); g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="var(--grid)"/><text x="${L - 8}" y="${yy + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${v >= 100000 ? '$' + v / 100000 + 'k' : '$' + v / 100}</text>`; }
+    const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor((W - L) / 64))));
+    s.forEach((p, i) => {
+      const cx = L + gw * i + gw / 2;
+      g += col(cx - bw - 1, p.inF, 'var(--in)') + col(cx + 1, p.outF, 'var(--out)');
+      if ((n - 1 - i) % every === 0) g += `<text x="${cx}" y="${H - 6}" text-anchor="middle" font-size="12" fill="var(--mute)">${p.d.slice(5)}</text>`;
+      g += `<rect x="${L + gw * i}" y="${T}" width="${gw}" height="${H - T - B}" fill="transparent" data-i="${i}"/>`;
+    });
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = g;
+  };
+  ro = new ResizeObserver(draw); ro.observe(box);
+  const tip = $('#tip');
+  box.onmousemove = (e) => {
+    const i = e.target.dataset?.i; if (i == null) { tip.style.display = 'none'; return; }
+    const p = s[+i]; tip.textContent = '';
+    const line = (t, c) => { const d = document.createElement('div'); d.textContent = t; if (c) d.style.color = c; tip.append(d); };
+    line(p.d); line(`入库 ${usd(p.inF, 0)}（${p.inN} 张）`, 'var(--in)'); line(`出库 ${usd(p.outF, 0)}（${p.outN} 张）`, 'var(--out)');
+    const bx = box.getBoundingClientRect(); let x = e.clientX - bx.left + 12; if (x > bx.width - 170) x -= 190;
+    tip.style.left = x + 'px'; tip.style.top = Math.max(0, e.clientY - bx.top - 30) + 'px'; tip.style.display = 'block';
+  };
+  box.onmouseleave = () => { tip.style.display = 'none'; };
+}
+function faceOpts(cur, extra = []) {
+  const all = [...new Set([...FACES, ...extra])].sort((a, b) => a - b);
+  return all.map((f) => `<option value="${f}" ${+cur === f ? 'selected' : ''}>${face(f)}</option>`).join('');
+}
+function inbound() {
+  const i = S.f.imp, sup = [...S.partners.entries()].filter(([, p]) => p.kind === 'supplier' && p.active);
+  const P = S.preview, sum = P && { ok: P.filter((l) => l.st === 'ok'), bad: P.filter((l) => l.st === 'bad').length, dup: P.filter((l) => l.st !== 'ok' && l.st !== 'bad').length };
+  const LS = { ok: ['可入库', 't-in'], bad: ['格式错误', 't-inv'], dupf: ['文件内重复', 't-frz'], dupd: ['库中已存在', 't-frz'] };
+  const batches = [...S.batches.values()].sort((a, b) => b.at - a.at);
+  return `${S.canWrite ? `<div class="panel"><h2>新建入库批次</h2>
+  ${sup.length ? '' : '<div class="note warn">还没有供应商：先到「供应商 / 客户」添加一个。</div>'}
+  <div class="row">
+   <label class="f"><span>供应商</span><select id="is" data-bind="imp.supplier"><option value="">选择供应商</option>${sup.map(([id, p]) => `<option value="${esc(id)}" ${i.supplier === id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
+   <label class="f"><span>进货折扣（占面值 %）</span><input id="ir" type="number" min="1" max="150" step="0.5" data-bind="imp.rate" value="${esc(i.rate)}"></label>
+   <label class="f"><span>默认面值（行内未写时使用）</span><select id="if" data-bind="imp.face">${faceOpts(i.face)}</select></label>
+  </div>
+  <label class="f" style="margin-top:10px"><span>卡密列表：每行一张，“卡密[,面值]”，空格和短横线会自动去除，# 开头为注释</span>
+   <textarea id="it" data-bind="imp.text" placeholder="XABCD1234EFGH567&#10;XQWE-R567-8TYU-I901,100">${esc(i.text)}</textarea></label>
+  <div class="row" style="margin-top:10px"><label class="f"><span>或读取 TXT / CSV 文件（只在浏览器内读取）</span><input id="ifile" type="file" accept=".txt,.csv" data-file="imp"></label>
+   <label class="f"><span>备注</span><input id="in" data-bind="imp.note" value="${esc(i.note)}" maxlength="200"></label></div>
+  <div class="bar-actions" style="margin-top:12px"><button class="btn" data-act="preview" ${S.busy ? 'disabled' : ''}>预检</button>
+   <button class="btn pri" data-act="commit" ${!sum || !sum.ok.length || S.busy ? 'disabled' : ''}>${sum ? `确认入库 ${sum.ok.length} 张（${usd(sum.ok.reduce((s, l) => s + l.f, 0), 0)}）` : '确认入库（请先预检）'}</button>
+   ${S.keys ? '' : '<span class="mute">需先解锁保险库</span>'}</div>
+  ${sum ? `<div class="note ${sum.ok.length < P.length ? 'warn' : ''}">共 ${P.length} 行：可入库 ${sum.ok.length}，格式错误 ${sum.bad}，重复 ${sum.dup}。${sum.ok.length < P.length ? `确认后将跳过 ${P.length - sum.ok.length} 行问题数据。` : ''}</div>
+   <div class="scroll"><table class="stack"><thead><tr><th class="num">行号</th><th>卡密</th><th class="num">面值</th><th>结果</th><th>说明</th></tr></thead><tbody>
+   ${P.slice().sort((a, b) => (a.st === 'ok') - (b.st === 'ok') || a.line - b.line).slice(0, 300).map((l) => `<tr><td class="num">${l.line}</td><td class="code">${mask(esc(l.l4))}</td><td class="num">${Number.isFinite(l.f) ? face(l.f) : '-'}</td><td><span class="tag ${LS[l.st][1]}">${LS[l.st][0]}</span></td><td>${esc(l.err || '')}</td></tr>`).join('')}
+   </tbody></table></div>` : ''}</div>` : ''}
+  <div class="panel"><h2>入库批次</h2><div class="scroll"><table class="stack"><thead><tr><th>批次号</th><th>供应商</th><th class="num">进货折扣</th><th class="num">张数</th><th class="num">面值合计</th><th class="num">成本合计</th><th>当前分布</th><th>操作人</th><th>时间</th></tr></thead><tbody>
+  ${batches.map((b) => { const cs = S.cards.filter((c) => c.b === b.no), cnt = (s) => cs.filter((c) => c.s === s).length; return `<tr>
+   <td><a class="code" href="#stock" data-act="filterB" data-arg="${esc(b.no)}">${esc(b.no)}</a></td><td>${esc(pname(b.supplier))}</td><td class="num">${pct(b.rate)}</td><td class="num">${b.count}${b.rejected ? `<div class="mute">跳过 ${b.rejected}</div>` : ''}</td>
+   <td class="num">${usd(b.face, 0)}</td><td class="num">${usd(b.cost)}</td><td>在库 ${cnt('in')} · 出库 ${cnt('sold')}${cnt('frz') ? ` · 冻结 ${cnt('frz')}` : ''}${cnt('inv') ? ` · 作废 ${cnt('inv')}` : ''}</td>
+   <td>${esc(uname(b.by))}</td><td style="white-space:nowrap">${dt(b.at)}</td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">暂无批次</td></tr>'}
+  </tbody></table></div></div>`;
+}
+function outbound() {
+  const o = S.f.ord, cus = [...S.partners.entries()].filter(([, p]) => p.kind === 'customer' && p.active);
+  const avail = {}; for (const c of S.cards) if (c.s === 'in') avail[c.f] = (avail[c.f] || 0) + 1;
+  const tot = o.items.reduce((s, it) => ({ n: s.n + (+it.q || 0), f: s.f + it.f * (+it.q || 0), p: s.p + Math.round(it.f * (+it.r || 0) / 100) * (+it.q || 0) }), { n: 0, f: 0, p: 0 });
+  const orders = [...S.orders.values()].sort((a, b) => b.at - a.at);
+  return `${S.canWrite ? `<div class="panel"><h2>新建出库</h2>
+  <div class="note">按入库先后（先进先出）自动拣卡；多人同时出库时，系统会排队执行，同一张卡不会被卖两次。</div>
+  ${cus.length ? '' : '<div class="note warn">还没有客户：先到「供应商 / 客户」添加一个。</div>'}
+  <div class="row"><label class="f"><span>客户</span><select id="oc" data-bind="ord.customer"><option value="">选择客户</option>${cus.map(([id, p]) => `<option value="${esc(id)}" ${o.customer === id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
+   <label class="f"><span>备注</span><input id="on" data-bind="ord.note" value="${esc(o.note)}" maxlength="200"></label></div>
+  <div class="items">${o.items.map((it, k) => `<div class="item">
+   <label class="f"><span>面值（在库 ${avail[it.f] || 0}）</span><select id="of${k}" data-bind="ord.items.${k}.f">${faceOpts(it.f, Object.keys(avail).map(Number))}</select></label>
+   <label class="f"><span>数量</span><input id="oq${k}" type="number" min="1" max="1000" data-bind="ord.items.${k}.q" value="${esc(it.q)}"></label>
+   <label class="f"><span>售价折扣 %</span><input id="or${k}" type="number" min="1" max="150" step="0.5" data-bind="ord.items.${k}.r" value="${esc(it.r)}"></label>
+   <button class="btn sm" data-act="delItem" data-arg="${k}" ${o.items.length < 2 ? 'disabled' : ''} aria-label="删除这一行">删除</button></div>`).join('')}</div>
+  <div class="bar-actions"><button class="btn sm" data-act="addItem">＋ 添加面值</button><span class="sp" style="flex:1"></span>
+   <b>合计 ${tot.n} 张 · 面值 ${usd(tot.f)} · 应收 ${usd(tot.p)}</b>
+   <button class="btn pri" data-act="createOrder" ${S.busy ? 'disabled' : ''}>${S.busy ? '处理中…' : '确认出库'}</button></div></div>` : ''}
+  <div class="panel"><h2>出库订单</h2><div class="scroll"><table class="stack"><thead><tr><th>订单号</th><th>客户</th><th>状态</th><th class="num">张数</th><th class="num">面值</th><th class="num">应收</th><th class="num">毛利</th><th>导出</th><th>时间</th></tr></thead><tbody>
+  ${orders.map((x) => `<tr class="click" data-act="openOrder" data-arg="${esc(x.no)}"><td class="code">${esc(x.no)}</td><td>${esc(pname(x.customer))}</td>
+   <td>${x.status === 'completed' ? '<span class="tag t-sold">已出库</span>' : '<span class="tag t-mute">已取消</span>'}</td><td class="num">${x.count}</td><td class="num">${usd(x.face, 0)}</td><td class="num">${usd(x.price)}</td><td class="num">${usd(x.price - x.cost)}</td>
+   <td>${x.exportCount ? `<span class="tag t-in">${x.exportCount} 次</span>` : '<span class="tag t-frz">未导出</span>'}</td><td style="white-space:nowrap">${dt(x.at)}</td></tr>`).join('') || '<tr><td colspan="9" class="empty">暂无订单</td></tr>'}
+  </tbody></table></div></div>`;
+}
+function partners() {
+  const p = S.f.pt, list = (k) => [...S.partners.entries()].filter(([, x]) => x.kind === k).sort((a, b) => a[1].at - b[1].at);
+  const stat = (id, k) => k === 'supplier' ? [...S.batches.values()].filter((b) => b.supplier === id) : [...S.orders.values()].filter((o) => o.customer === id && o.status === 'completed');
+  const table = (k, title) => `<div class="panel"><h2>${title}</h2><table class="stack"><thead><tr><th>名称</th><th>联系方式</th><th class="num">${k === 'supplier' ? '批次' : '订单'}</th><th class="num">累计面值</th><th>状态</th>${S.canWrite ? '<th></th>' : ''}</tr></thead><tbody>
+   ${list(k).map(([id, x]) => { const st = stat(id, k); return `<tr><td>${esc(x.name)}</td><td>${esc(x.contact || '-')}</td><td class="num">${st.length}</td><td class="num">${usd(st.reduce((s, d) => s + d.face, 0), 0)}</td>
+   <td>${x.active ? '<span class="tag t-in">启用</span>' : '<span class="tag t-mute">停用</span>'}</td>${S.canWrite ? `<td><button class="btn sm" data-act="togglePartner" data-arg="${esc(id)}">${x.active ? '停用' : '启用'}</button></td>` : ''}</tr>`; }).join('') || `<tr><td colspan="6" class="empty">暂无${title}</td></tr>`}</tbody></table></div>`;
+  return `${S.canWrite ? `<div class="panel"><h2>添加供应商 / 客户</h2><div class="row">
+   <label class="f"><span>类型</span><select id="pk" data-bind="pt.kind"><option value="supplier" ${p.kind === 'supplier' ? 'selected' : ''}>供应商</option><option value="customer" ${p.kind === 'customer' ? 'selected' : ''}>客户</option></select></label>
+   <label class="f"><span>名称</span><input id="pn" data-bind="pt.name" value="${esc(p.name)}" maxlength="128" data-enter="savePartner"></label>
+   <label class="f"><span>联系方式</span><input id="pc" data-bind="pt.contact" value="${esc(p.contact)}" maxlength="200"></label>
+   <button class="btn pri" data-act="savePartner">添加</button></div></div>` : ''}
+  <div class="grid g2">${table('supplier', '供应商')}${table('customer', '客户')}</div>`;
+}
+const AN = { 'vault.create': '创建保险库', 'batch.import': '入库', 'order.create': '出库', 'order.export': '导出卡密', 'order.cancel': '取消订单', 'card.reveal': '查看明文', 'card.status': '变更卡状态', 'card.lookup': '卡密查询', 'partner.create': '新增伙伴', 'partner.update': '修改伙伴', 'settings.update': '修改设置' };
+const AC = { 'order.export': 't-inv', 'card.reveal': 't-inv', 'card.status': 't-frz', 'order.cancel': 't-frz', 'batch.import': 't-in', 'order.create': 't-sold' };
+function auditView() {
+  const all = [...S.auditDocs.values()].flatMap((d) => d.entries || []).filter((e) => !S.f.aq || e.a === S.f.aq).sort((a, b) => b.t - a.t).slice(0, 500);
+  resolveNames(all.map((e) => e.u));
+  const detail = (d) => Object.entries(d || {}).filter(([k]) => k !== 'cards').map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : v}`).join(' · ');
+  return `<div class="panel"><h2>审计日志<span class="sp"></span><label class="f" style="flex:0 1 200px"><select id="aq" data-bind="aq"><option value="">全部操作</option>${Object.entries(AN).map(([k, v]) => `<option value="${k}" ${S.f.aq === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label></h2>
+  <p class="mute">记录每次入库、出库、导出、查看明文与状态变更（最近 500 条）。审计记录和库存一起保存在这台设备的浏览器里；清除浏览器网站数据会一并删除，请定期导出备份。</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>时间</th><th>操作人</th><th>操作</th><th>详情</th></tr></thead><tbody>
+  ${all.map((e) => `<tr><td style="white-space:nowrap">${dt(e.t)}</td><td>${esc(uname(e.u))}</td><td><span class="tag ${AC[e.a] || 't-mute'}">${esc(AN[e.a] || e.a)}</span></td><td class="mute">${esc(detail(e.d))}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">暂无记录</td></tr>'}
+  </tbody></table></div></div>`;
+}
+function settingsCore() {
+  const c = cfg(), al = c.alerts || {}, ad = S.isAdmin;
+  const faces = [...new Set([...FACES, ...Object.keys(al).map(Number)])].sort((a, b) => a - b);
+  return `<div class="grid g2"><div class="panel"><h2>库存预警线</h2>${ad ? '' : '<p class="mute">仅管理员可修改。</p>'}
+   <table><thead><tr><th>面值</th><th class="num">在库低于多少张时告警（留空不告警）</th></tr></thead><tbody>
+   ${faces.map((f) => `<tr><td>${face(f)}</td><td class="num"><input id="al${f}" type="number" min="0" style="max-width:140px;text-align:right" data-alert="${f}" value="${esc(S.f.al[f] ?? al[f] ?? '')}" ${ad ? '' : 'disabled'}></td></tr>`).join('')}</tbody></table>
+   <div class="bar-actions" style="margin-top:12px"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="sp" data-sp="1" style="min-height:0;width:auto" ${(S.f.sp ?? c.strictPrefix !== false) ? 'checked' : ''} ${ad ? '' : 'disabled'}> 卡密必须以 X 开头（美区常见格式）</label>
+   ${ad ? '<button class="btn pri" data-act="saveSettings">保存设置</button>' : ''}</div></div>
+  <div class="panel"><h2>安全说明</h2>
+   <p>· 卡密在你的浏览器内用 AES-256-GCM 加密，密钥由保险库口令经 PBKDF2（60 万次）派生，口令和明文都不会上传。</p>
+   <p>· 浏览器里只保存密文、16 字节 HMAC 指纹（用于查重和精确查询）和末四位；列表只显示掩码。备份文件同样只有密文。</p>
+   <p>· 本机版不联网、不需要账号：别人拿到这台设备，没有口令也看不到明文；但能删除数据，所以请定期备份。</p>
+   <p>· 同一浏览器开多个标签页时，入库、出库会排队执行，同一张卡不会被卖两次。</p>
+   <div class="bar-actions" style="margin-top:12px"><a class="btn" href="#audit-log">查看审计日志</a>${S.keys ? '<button class="btn" data-act="lockNow">立即锁定保险库</button>' : ''}<span class="mute">当前 ${S.cards.length} 张卡 · ${S.chunks.size} 个存储块</span></div></div></div>`;
+}
+const KIND = { IndexedDB: '本机浏览器（IndexedDB）', localStorage: '本机浏览器（localStorage，约 5 MB）', memory: '临时内存（关闭页面即丢失）' };
+function backupPanel() {
+  const st = S.store || {}, lb = S.lastBackup;
+  return `<div class="panel"><h2>数据与备份</h2>
+   <dl class="kv"><div><dt>存放位置</dt><dd>${esc(KIND[st.kind] || '-')}</dd></div><div><dt>防清理保护</dt><dd>${st.persisted ? '已开启' : '浏览器未授予'}</dd></div>
+    <div><dt>上次备份</dt><dd>${lb ? dt(lb) : '从未备份'}</dd></div><div><dt>卡密数量</dt><dd>${S.cards.length} 张</dd></div></dl>
+   <p class="mute" style="margin:14px 0">数据只在这台设备的这个浏览器里：换手机、换电脑或清理浏览器前，先导出备份；在新设备打开本页，点「从备份恢复」，再用原口令解锁。备份里卡密仍是加密的。</p>
+   <div class="bar-actions"><button class="btn pri" data-act="backup">下载备份文件</button><button class="btn" data-act="backupCopy">复制备份内容</button><button class="btn" data-act="restore">从备份恢复</button></div></div>`;
+}
+function system() {
+  return backupPanel() + partners() + settingsCore();
+}
+
+/* ---------- 快速取卡：先进先出取 1 张，直接解密显示，并记为一笔出库订单 ---------- */
+async function quickTake() {
+  needWrite(); needKeys();
+  const t = S.f.take, f = +t.f;
+  if (!f) throw new Error('请选择面值');
+  const { order, picked } = await createOrder({ customer: t.customer, note: '首页取一张', items: [{ f, q: 1, r: t.r }] }, true);
+  const code = await reveal(picked[0]);
+  await S.db.doc('orders/' + order.no).update({ exportCount: 1, lastExport: Date.now() });
+  await audit('order.export', { order: order.no, count: 1, nth: 1, quick: true });
+  return { order, code, f };
+}
+function withUnlock(fn) {
+  if (S.keys) return fn && fn();
+  S.after = fn || null;
+  openModal({ kind: 'unlock', k: 'u' });
+}
+const timers = new Map();
+function showCode(key, code) {
+  S.shown.set(key, code); clearTimeout(timers.get(key));
+  timers.set(key, setTimeout(() => { S.shown.delete(key); timers.delete(key); schedule(); }, 30000));
+}
+
+/* ---------- 弹窗 ---------- */
+const STATIC = new Set(['reason', 'unlock', 'restore']);
+function openModal(m) { S.m = { reason: '', ...m }; $('#dlg').dataset.k = ''; renderModal(); setTimeout(() => $('#dlg input:not([type=checkbox]),#dlg textarea')?.focus(), 30); }
+function closeModal() { S.m = null; renderModal(); }
+function renderModal() {
+  const m = S.m, box = $('#modal'); box.classList.toggle('open', !!m); if (!m) { $('#dlg').innerHTML = ''; $('#dlg').dataset.k = ''; return; }
+  if ($('#dlg').dataset.k === m.k && STATIC.has(m.kind)) return;
+  const a = document.activeElement, fid = a && $('#dlg').contains(a) ? a.id : null;
+  $('#dlg').dataset.k = m.k || '';
+  let h = '';
+  if (m.kind === 'reason') h = `<h3>${esc(m.title)}</h3>${m.desc ? `<div class="note warn">${esc(m.desc)}</div>` : ''}<label class="f"><span>原因（记入审计日志）</span><textarea id="mr" style="min-height:90px;font-family:inherit" maxlength="200"></textarea></label>
+   <div class="acts"><button class="btn" data-act="closeModal">取消</button><button class="btn pri" data-act="modalOk">确定</button></div>`;
+  else if (m.kind === 'unlock') h = `<h3>解锁保险库</h3><p class="mute" style="margin-top:-6px">查看卡密、取卡和导出需要保险库口令。口令只在本机用来解密，不会上传。</p>
+   <input id="unlm" type="password" placeholder="输入保险库口令" autocomplete="current-password" data-bind="unlock" data-enter="unlock" value="${esc(S.f.unlock)}">
+   <div class="acts"><button class="btn" data-act="closeModal">取消</button><button class="btn pri" data-act="unlock">解锁</button></div>`;
+  else if (m.kind === 'codes') h = `<h3>${esc(m.title)}</h3>${m.warn ? `<div class="note warn">${esc(m.warn)}</div>` : ''}${m.big ? `<pre class="codes big"><span>${esc(m.text)}</span></pre>${m.sub ? `<p class="mute" style="text-align:center;margin:12px 0 0">${esc(m.sub)}</p>` : ''}` : `<pre class="codes">${esc(m.text)}</pre>`}
+   <div class="acts">${m.csv && S.dl ? '<button class="btn" data-act="dlCsv">下载 CSV</button>' : ''}<button class="btn" data-act="copyCodes">复制</button><button class="btn pri" data-act="closeModal">${m.big ? '完成' : '关闭'}</button></div>`;
+  else if (m.kind === 'restore') h = `<h3>从备份恢复</h3><div class="note warn">恢复会用备份<b>覆盖这台设备上的全部数据</b>。恢复后用备份当时的保险库口令解锁。</div>
+   <label class="f"><span>选择备份文件</span><input id="rsf" type="file" accept=".json,application/json" data-file="backup"></label>
+   <label class="f" style="margin-top:10px"><span>或粘贴备份内容</span><textarea id="rst" style="min-height:120px" placeholder='{"app":"agc-offline", ...}'></textarea></label>
+   <div class="acts"><button class="btn" data-act="closeModal">取消</button><button class="btn pri" data-act="restoreGo">覆盖并恢复</button></div>`;
+  else if (m.kind === 'take') {
+    const t = S.f.take, avail = {}; for (const c of S.cards) if (c.s === 'in') avail[c.f] = (avail[c.f] || 0) + 1;
+    const faces = [...new Set(S.cards.map((c) => c.f))].sort((a, b) => a - b);
+    const cus = [...S.partners.entries()].filter(([, p]) => p.kind === 'customer' && p.active);
+    h = `<h3>取一张卡密</h3><p class="mute" style="margin-top:-6px">按入库先后取出该面值最早的一张，立即显示卡密，并自动记为一笔出库订单。</p>
+     <div class="pick">${faces.map((f) => `<button class="chip ${+t.f === f ? 'on' : ''}" data-act="takeFace" data-arg="${f}" ${avail[f] ? '' : 'disabled'}>${face(f)}<small>×${avail[f] || 0}</small></button>`).join('')}</div>
+     <div class="row"><label class="f"><span>客户（可不选）</span><select id="tc" data-bind="take.customer"><option value="">不指定</option>${cus.map(([id, p]) => `<option value="${esc(id)}" ${t.customer === id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
+      <label class="f"><span>售价折扣 %</span><input id="tr" type="number" min="1" max="150" step="0.5" data-bind="take.r" value="${esc(t.r)}"></label></div>
+     <div class="acts"><button class="btn" data-act="closeModal">取消</button><button class="btn pri" data-act="takeGo" ${t.f && avail[t.f] && !S.busy ? '' : 'disabled'}>${S.busy ? '正在取卡…' : `取出 ${t.f ? face(+t.f) : ''} ${I.arrow}`}</button></div>`;
+  }
+  else if (m.kind === 'card') {
+    const c = S.cards.find((x) => x.key === m.key);
+    if (!c) h = `<h3>卡密不存在</h3><p class="mute">这张卡可能已被删除。</p><div class="acts"><button class="btn" data-act="closeModal">关闭</button></div>`;
+    else {
+      const b = S.batches.get(c.b), o = c.o && S.orders.get(c.o), shown = S.shown.get(c.key), w = S.canWrite;
+      h = `<div class="mh"><div class="hero-top"><span class="eyebrow"><i class="${S.keys ? 'on' : ''}"></i>卡密详情</span><span class="st ${c.s}">${SL[c.s]}</span></div>
+       <div class="mh-face"><span class="foil">${usd(c.f, 0)}</span><small>USD</small></div>
+       ${shown ? `<div class="mh-code shown" data-act="copyCode" data-arg="${esc(c.key)}" title="点按复制">${esc(fmtCode(shown))}</div>` : `<div class="mh-code"><span style="font-size:.74em;letter-spacing:.2em;opacity:.85">●●●●-●●●●-●●●●-</span>${esc(c.l)}</div>`}</div>
+       <dl class="kv"><div><dt>入库</dt><dd>${dt(c.a)}</dd></div><div><dt>进价</dt><dd>${usd(c.c)}</dd></div>
+        <div><dt>批次</dt><dd><a href="#overview" data-act="filterB" data-arg="${esc(c.b)}">${esc(c.b)}</a></dd></div><div><dt>供应商</dt><dd>${esc(b ? pname(b.supplier) : '-')}</dd></div>
+        ${c.o ? `<div><dt>订单</dt><dd><a href="#outbound" data-act="openOrder" data-arg="${esc(c.o)}">${esc(c.o)}</a></dd></div><div><dt>客户</dt><dd>${esc(o ? pname(o.customer) : '-')}</dd></div><div><dt>售价</dt><dd>${usd(c.p)}</dd></div><div><dt>出库</dt><dd>${dt(c.t)}</dd></div>` : ''}
+        ${c.r ? `<div style="grid-column:1/-1"><dt>备注</dt><dd>${esc(c.r)}</dd></div>` : ''}</dl>
+       ${w ? '<p class="mute" style="margin:14px 0 0">明文卡密等同现金：每次查看都会记入审计日志，30 秒后自动隐藏。</p>' : ''}
+       <div class="acts">${w ? NEXT[c.s].map((to) => `<button class="btn ${to === 'inv' ? 'dan' : ''}" data-act="one" data-arg="${to}">${VERB[to]}</button>`).join('') : ''}
+        ${w && shown ? `<button class="btn" data-act="copyCode" data-arg="${esc(c.key)}">复制卡密</button>` : ''}
+        ${w ? `<button class="btn pri" data-act="${shown ? 'hide' : 'reveal'}" data-arg="${esc(c.key)}">${shown ? '隐藏卡密' : '查看卡密'}</button>` : '<button class="btn" data-act="closeModal">关闭</button>'}</div>`;
+    }
+  }
+  else if (m.kind === 'order') {
+    const o = S.orders.get(m.id); if (!o) { $('#dlg').innerHTML = `<h3>订单 <span class="code">${esc(m.id)}</span></h3><p class="mute">正在加载订单数据…</p><div class="acts"><button class="btn" data-act="closeModal">关闭</button></div>`; return; }
+    const cards = o.refs.map(([k, i]) => S.cards.find((c) => c.k === k && c.i === i)).filter(Boolean);
+    h = `<h3>订单 <span class="code">${esc(o.no)}</span></h3><table><tbody>
+     <tr><th>客户</th><td>${esc(pname(o.customer))}</td><th>状态</th><td>${o.status === 'completed' ? '已出库' : '已取消'}</td></tr>
+     <tr><th>张数</th><td class="num">${o.count}</td><th>面值</th><td class="num">${usd(o.face)}</td></tr>
+     <tr><th>应收</th><td class="num">${usd(o.price)}</td><th>毛利</th><td class="num">${usd(o.price - o.cost)}</td></tr>
+     <tr><th>导出</th><td>${o.exportCount} 次${o.lastExport ? '<div class="mute">' + dt(o.lastExport) + '</div>' : ''}</td><th>时间</th><td>${dt(o.at)}<div class="mute">${esc(uname(o.by))}</div></td></tr>
+     ${o.cancelReason ? `<tr><th>取消原因</th><td colspan="3">${esc(o.cancelReason)}</td></tr>` : ''}${o.note ? `<tr><th>备注</th><td colspan="3">${esc(o.note)}</td></tr>` : ''}</tbody></table>
+     <p class="mute" style="margin:12px 0 6px">明细：${o.items.map((it) => `${face(it.f)} × ${it.q}（${pct(it.r)}，单价 ${usd(it.unit)}）`).join('；')}</p>
+     <div style="max-height:220px;overflow:auto"><table><tbody>${cards.map((c) => `<tr><td class="code">${mask(esc(c.l))}</td><td class="num">${face(c.f)}</td><td>${tag(c.s)}</td></tr>`).join('')}</tbody></table></div>
+     <div class="acts"><button class="btn" data-act="closeModal">关闭</button>
+     ${o.status === 'completed' && S.canWrite ? `<button class="btn dan" data-act="cancelOrder" data-arg="${esc(o.no)}">取消订单</button>
+       <button class="btn pri" data-act="exportOrder" data-arg="${esc(o.no)}" ${o.exportCount && !S.isAdmin ? 'disabled' : ''}>${o.exportCount ? '重新导出（管理员）' : '导出卡密'}</button>` : ''}</div>`;
+    resolveNames([o.by]);
+  }
+  $('#dlg').innerHTML = h;
+  if (fid) { const n = document.getElementById(fid); if (n) n.focus(); }
+}
+
+/* ---------- 事件 ---------- */
+function setPath(path, v) { const ks = path.split('.'); let o = S.f; while (ks.length > 1) o = o[ks.shift()]; o[ks[0]] = v; }
+document.addEventListener('input', (e) => {
+  const t = e.target, b = t.dataset.bind;
+  if (t.dataset.alert) S.f.al[t.dataset.alert] = t.value;
+  if (t.dataset.sp) S.f.sp = t.checked;
+  if (!b) return;
+  setPath(b, t.value);
+  if (b.startsWith('imp.text') || b === 'imp.face') S.preview = null;
+  if (b.startsWith('q.')) S.f.q.n = 30;
+  if (b === 'q.t' && S.view !== 'overview' && S.config?.vault) go('overview');
+  if (t.tagName === 'SELECT' || b.startsWith('q.') || b.startsWith('ord.items') || b === 'aq' || b === 'imp.face') schedule();
+});
+document.addEventListener('change', async (e) => {
+  const t = e.target;
+  if (t.dataset.file === 'backup' && t.files[0]) { $('#rst').value = await t.files[0].text(); return; }
+  if (t.dataset.file && t.files[0]) { S.f.imp.text = await t.files[0].text(); S.preview = null; schedule(); }
+});
+document.addEventListener('keydown', (e) => { const a = e.target.dataset?.enter; if (e.key === 'Enter' && a) { e.preventDefault(); handle(a, null, e.target); } if (e.key === 'Escape' && S.m) closeModal(); });
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]'); if (!el) { if (e.target.id === 'modal') closeModal(); return; }
+  if (el.tagName === 'A') e.preventDefault();
+  if (el.disabled) return;
+  handle(el.dataset.act, el.dataset.arg, el);
+});
+async function handle(a, arg, el) {
+  const F = S.f;
+  switch (a) {
+    case 'theme': S.theme = S.theme === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('agc-theme', S.theme); } catch {} return schedule();
+    case 'createVault': return act(createVault, '保险库已创建并已解锁');
+    case 'unlock': {
+      await act(unlock, '已解锁');
+      if (S.keys && S.m?.kind === 'unlock') { closeModal(); const f = S.after; S.after = null; if (f) f(); }
+      return;
+    }
+    case 'askUnlock': return withUnlock(null);
+    case 'lockNow': S.keys = null; S.preview = null; S.shown.clear(); toast('保险库已锁定'); return schedule();
+    case 'days': F.days = +arg; return schedule();
+    case 'preview': return act(previewImport);
+    case 'commit': return act(commitImport, (r) => `入库成功：${r.batchId}，${r.count} 张，面值 ${usd(r.face)}，成本 ${usd(r.cost)}`);
+    case 'addItem': F.ord.items.push({ f: 5000, q: 1, r: 92 }); return schedule();
+    case 'delItem': F.ord.items.splice(+arg, 1); return schedule();
+    case 'createOrder': { const o = await act(createOrder, (r) => `出库成功：${r.no}，${r.count} 张，应收 ${usd(r.price)}`); if (o) openModal({ kind: 'order', id: o.no, k: 'o' + o.no }); return; }
+    case 'openOrder': return openModal({ kind: 'order', id: arg, k: 'o' + arg });
+    case 'exportOrder': {
+      const r = await act(() => exportOrder(arg)); if (!r) return;
+      const text = r.out.map((c) => `${face(c.f).padEnd(5)}  ${c.code}`).join('\n');
+      const csv = ['card_code,face_value_usd', ...r.out.map((c) => `${c.code.replace(/-/g, '')},${c.f / 100}`)].join('\n');
+      return openModal({ kind: 'codes', k: 'x' + Date.now(), title: `订单 ${r.no} 卡密（第 ${r.nth} 次导出）`, warn: '请通过安全渠道交付客户。关闭后，操作员无法再次导出本订单。', text, csv, file: r.no + '.csv' });
+    }
+    case 'cancelOrder': {
+      const o = S.orders.get(arg);
+      return openModal({ kind: 'reason', k: 'c' + arg, title: '取消订单 ' + arg, desc: o.exportCount ? '该订单卡密已导出交付，取消后卡密将被冻结（不会回库），需人工核查是否已被兑换。' : '该订单尚未导出，取消后卡密直接回库，可再次销售。',
+        ok: (r) => act(() => cancelOrder(arg, r), (x) => (x.frozen ? `订单已取消，${x.frozen} 张已交付卡密已冻结待核查` : `订单已取消，${x.restocked} 张卡密已回库`)) });
+    }
+    case 'take': {
+      if (!S.canWrite) return;
+      const avail = {}; for (const c of S.cards) if (c.s === 'in') avail[c.f] = (avail[c.f] || 0) + 1;
+      if (!avail[F.take.f]) F.take.f = +(Object.entries(avail).sort((x, y) => y[1] - x[1] || x[0] - y[0])[0]?.[0] || 0);
+      if (F.q.f && avail[F.q.f]) F.take.f = +F.q.f;
+      return openModal({ kind: 'take', k: 't' });
+    }
+    case 'takeFace': F.take.f = +arg; return renderModal();
+    case 'takeGo': return withUnlock(async () => {
+      const r = await act(quickTake); if (!r) return;
+      openModal({ kind: 'codes', big: true, k: 'q' + Date.now(), title: `已取出 ${face(r.f)} 卡密`, text: fmtCode(r.code), sub: `已记为出库订单 ${r.order.no} · ${pname(r.order.customer)}`, file: r.order.no + '.txt' });
+    });
+    case 'card': return openModal({ kind: 'card', key: arg, k: 'd' + arg });
+    case 'reveal': {
+      if (!S.canWrite) return;
+      return withUnlock(() => act(async () => {
+        const c = S.cards.find((x) => x.key === arg); if (!c) throw new Error('卡密不存在');
+        const code = await reveal(c);
+        await audit('card.reveal', { card: c.key, last4: c.l });
+        showCode(arg, code);
+      }));
+    }
+    case 'hide': S.shown.delete(arg); return schedule();
+    case 'copyCode': { const code = S.shown.get(arg); return code ? copy(code) : undefined; }
+    case 'one': { const key = S.m.key; return openModal({ kind: 'reason', k: 'one' + arg + key, title: `将这张卡密${VERB[arg]}`, desc: arg === 'inv' ? '作废后不能恢复。' : '', ok: (r) => act(() => setStatus([key], arg, r), () => `已${VERB[arg]}`) }); }
+    case 'lookup': {
+      const code = normalize(F.q.t || '');
+      if (code.length < 12) return;
+      return withUnlock(() => act(async () => {
+        const h = await fingerprint(code), c = S.cards.find((x) => x.h === h);
+        await audit('card.lookup', { found: !!c, last4: code.slice(-4) });
+        if (!c) throw new Error('系统中没有这张卡密');
+        openModal({ kind: 'card', key: c.key, k: 'd' + c.key });
+      }));
+    }
+    case 'seg': F.q.s = arg; F.q.n = 30; return schedule();
+    case 'faceChip': F.q.f = arg; F.q.n = 30; return schedule();
+    case 'faceTile': F.q.f = F.q.f == arg ? '' : arg; F.q.s = F.q.f ? 'in' : F.q.s; F.q.n = 30; schedule();
+      return setTimeout(() => document.querySelector('.seg')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }), 40);
+    case 'sort': F.q.sort = { new: 'old', old: 'face', face: 'new' }[F.q.sort]; return schedule();
+    case 'more': F.q.n += 30; return schedule();
+    case 'selMode': S.selMode = !S.selMode; if (!S.selMode) S.sel.clear(); return schedule();
+    case 'selCard': S.sel.has(arg) ? S.sel.delete(arg) : S.sel.add(arg); return schedule();
+    case 'sel': el.checked ? S.sel.add(arg) : S.sel.delete(arg); return schedule();
+    case 'selPage': for (const n of document.querySelectorAll('[data-act=sel]')) S.sel.add(n.dataset.arg); return schedule();
+    case 'bulk': { const keys = [...S.sel]; return openModal({ kind: 'reason', k: 'b' + arg + keys.length, title: `将 ${keys.length} 张卡密标记为「${ST[arg][0]}」`, ok: (r) => act(() => setStatus(keys, arg, r), (n) => `已更新 ${n} 张`) }); }
+    case 'exportList': return act(async () => {
+      const list = filtered();
+      const csv = ['last4,face_usd,status,batch,supplier,order,customer,stocked_at,sold_at', ...list.map((c) => {
+        const b = S.batches.get(c.b), o = c.o && S.orders.get(c.o);
+        return [c.l, c.f / 100, SL[c.s], c.b, b ? pname(b.supplier) : '', c.o || '', o ? pname(o.customer) : '', dt(c.a), c.t ? dt(c.t) : ''].map(csvq).join(',');
+      })].join('\n');
+      await saveDownload(`agc-inventory-${dayKey(Date.now())}.csv`, csv);
+    }, '已导出清单（只含末四位，不含明文）');
+    case 'filterB': closeModal(); F.q = { ...F.q, b: arg, o: '', s: '', f: '', n: 30 }; return go('overview');
+    case 'filterO': closeModal(); F.q = { ...F.q, o: arg, b: '', s: '', f: '', n: 30 }; return go('overview');
+    case 'clearQ': F.q[arg] = ''; if (arg === 't') $('#gq').value = ''; return schedule();
+    case 'savePartner': return act(savePartner, '已添加');
+    case 'togglePartner': return act(async () => { needWrite(); const p = S.partners.get(arg); await S.db.doc('partners/' + arg).update({ active: !p.active }); await audit('partner.update', { name: p.name, active: !p.active }); });
+    case 'saveSettings': return act(async () => {
+      needAdmin(); const alerts = {};
+      for (const n of document.querySelectorAll('[data-alert]')) if (n.value !== '') { const v = +n.value; if (!Number.isInteger(v) || v < 0) throw new Error('预警线须为非负整数'); alerts[n.dataset.alert] = v; }
+      const strictPrefix = $('#sp').checked;
+      await S.db.doc('config/main').update({ alerts, strictPrefix }); await audit('settings.update', { strictPrefix }); F.al = {}; F.sp = null;
+    }, '设置已保存');
+    case 'backup': return act(async () => {
+      const text = await S.store.exportAll();
+      await saveDownload(`agc-backup-${dayKey(Date.now())}.json`, text);
+      await S.db.doc('meta/backup').set({ at: Date.now() });
+    }, '备份文件已下载；如果没看到文件，请用「复制备份内容」');
+    case 'backupCopy': return act(async () => {
+      const text = await S.store.exportAll();
+      openModal({ kind: 'codes', k: 'bk' + Date.now(), title: '备份内容', warn: '复制后粘贴到备忘录或文件里保存。内容里的卡密是加密的，恢复时需要原口令。', text });
+      await S.db.doc('meta/backup').set({ at: Date.now() });
+    });
+    case 'restore': return openModal({ kind: 'restore', k: 'rs' });
+    case 'restoreGo': return act(async () => {
+      const text = $('#rst').value; if (!text.trim()) throw new Error('请选择备份文件或粘贴备份内容');
+      const n = await S.store.importAll(text);
+      closeModal(); S.keys = null; S.shown.clear(); S.preview = null;
+      await S.db.doc('meta/backup').set({ at: Date.now() });
+      return n;
+    }, (n) => `已恢复 ${n} 份数据，请用备份时的口令解锁`);
+    case 'closeModal': return closeModal();
+    case 'modalOk': { const r = $('#mr')?.value || ''; if (r.trim().length < 2) return toast('请填写至少 2 个字的原因', true); const fn = S.m.ok; closeModal(); return fn(r); }
+    case 'copyCodes': return copy(S.m.text);
+    case 'dlCsv': return act(() => saveDownload(S.m.file, S.m.csv));
+  }
+}
+let tt = 0;
+function toast(msg, bad) { const t = $('#toast'); t.textContent = msg; t.className = bad ? 'bad' : ''; t.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => (t.style.display = 'none'), bad ? 5000 : 3000); }
+const VIEWS = ['overview', 'inbound', 'outbound', 'report', 'system', 'audit-log'], ALIAS = { stock: 'overview', partners: 'system' };
+function go(v) { if (location.hash !== '#' + v) location.hash = v; else { S.view = v; schedule(); } }
+function route() { let h = location.hash.slice(1); h = ALIAS[h] || h; S.view = VIEWS.includes(h) ? h : 'overview'; S.anim = true; S.sel.clear(); S.selMode = false; schedule(); window.scrollTo(0, 0); }
+window.addEventListener('hashchange', route);
+route();
+
+/* ---------- 启动 ---------- */
+(async () => {
+  const slow = setTimeout(() => { if (S.phase !== 'ready') toast('数据暂时连接不上，正在重试…', true); }, 10000);
+  let L; try { L = await window.__agcOpen(); } catch { L = null; }
+  if (!L) { clearTimeout(slow); S.phase = 'nodb'; return schedule(); }
+  const { db, user, dl, store } = L;
+  S.db = db; S.user = user; S.dl = dl; S.store = store;
+  db.doc('meta/backup').onSnapshot((s) => { S.lastBackup = s.exists ? s.data().at : 0; schedule(); });
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (user) {
+    try { S.me = await user.id(); } catch {}
+    try { S.isAdmin = !!(await user.canEdit()); } catch {}
+    try { const w = await user.can('data.write'); S.canWrite = w === null ? true : !!w; } catch { S.canWrite = true; }
+    if (S.isAdmin) S.canWrite = true;
+  } else S.canWrite = true;
+  S.phase = 'loading'; schedule();
+  db.doc('config/main').onSnapshot((s) => { S.config = s.exists ? s.data() : null; if (!s.metadata.fromCache) loaded('config'); schedule(); }, () => loaded('config'));
+  watch('chunks', (docs) => { S.chunks = new Map(docs.map((d) => [d.id, d.data()])); rebuildCards(); });
+  watch('batches', (docs) => { S.batches = new Map(docs.map((d) => [d.id, d.data()])); resolveNames(docs.map((d) => d.data().by)); });
+  watch('orders', (docs) => { S.orders = new Map(docs.map((d) => [d.id, d.data()])); });
+  watch('partners', (docs) => { S.partners = new Map(docs.map((d) => [d.id, d.data()])); });
+  watch('audit', (docs) => { S.auditDocs = new Map(docs.map((d) => [d.id, d.data()])); });
+  const done = setInterval(() => { if (S.phase === 'ready') { clearTimeout(slow); clearInterval(done); } }, 500);
+})();
+}
+</script>
+</body>
+</html>
