@@ -3,7 +3,9 @@
 为 Nujabes feat. Shing02《Luv(sic) Part 2》（Hydeout Productions，2002）制作的同人 MG 动画 PV。
 1920×1080 / 30fps / H.264，时长 4:33（与唱片发行版的时长一致）。
 
-- 成片：`luvsic_pt2_pv.mp4`（无音轨，见下文“配上音乐”）
+- 成片：`luvsic_pt2_pv.mp4`（90 MB，两遍编码 2.65 Mbps，无音轨，见下文“配上音乐”）
+- 分镜总览：`storyboard.jpg`（20 帧缩略图）
+- 想要更高画质（约 7.7 Mbps、260 MB），运行 `./make_pv.sh` 重新渲染，输出在 `out/`
 - 全部画面由代码逐帧绘制（Canvas 2D），没有使用任何素材图片
 
 ## 创作思路
